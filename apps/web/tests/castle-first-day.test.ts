@@ -31,6 +31,14 @@ describe("a new lord's first day", () => {
     expect(healed.ok && 1_000_000 - healed.purse).toBe(heal.gold);
   });
 
+  // Session 310: the replayed week found the heal for a new lord's first lost siege at 27,983 gold against a
+  // purse of 11,500, so Heal stood closed; a young castle's heal is priced for a young purse, as its war is.
+  it('prices a young castle\u2019s heal for a young purse, about as a siege', () => {
+    const heal = healAll({ ...lord, infirmaryPct: 14 }, T0);
+    const siege = E.mercenaryCosts(lord, E.mercenaries(lord, T0, 5)[0], T0).gold;
+    expect(heal.gold).toBeLessThan(siege * 1.25);
+  });
+
   it('says a bounty only when it is worth a tenth of the siege', () => {
     for (const target of strongholds(lord)) {
       const fee = E.mercenaryCosts(lord, target.merc!, T0).gold;
