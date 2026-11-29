@@ -20,7 +20,7 @@ import {
 } from '@idle-clash/content';
 import { validShares, type Castle, type Shares } from './castle.ts';
 import { lift, modifiers } from './effects.ts';
-import { avgLevel, defenseChangeCost, levelCost, relicCost, techCost } from './economy.ts';
+import { avgLevel, defenseChangeCost, levelCost, relicCost, techCost, youth } from './economy.ts';
 
 export type Refusal =
   'gold' | 'marks' | 'ap' | 'top' | 'unknown' | 'locked' | 'cooling' | 'unchanged' | 'invalid' | 'notOwned';
@@ -207,9 +207,16 @@ export const setPayFrom = (w: Wallet, treasury: boolean): Done =>
     : { ok: true, castle: { ...w.castle, payFromTreasury: treasury }, purse: w.purse, burned: 0 };
 
 /** Mending at once instead of 5 points an hour: AP, and gold by the points restored and the castle's level,
- *  rounded up to the coin, so no part of a heal is ever cheaper than its share (session 134). */
+ *  rounded up to the coin, so no part of a heal is ever cheaper than its share (session 134). A young castle's
+ *  is priced for a young purse, as its war is (session 310: a new lord's 14% heal cost 27,983 gold against a
+ *  purse of 11,500 and a 6,098-gold siege, so the Heal session 308 put on the row stood closed). */
 export function instantCost(c: Castle, points: number, now: number): { ap: number; gold: number } {
-  const gold = RECOVERY.INSTANT_GOLD_PER_POINT_LEVEL * points * avgLevel(c) * lift(modifiers(c, now).costs.repair);
+  const gold =
+    RECOVERY.INSTANT_GOLD_PER_POINT_LEVEL *
+    points *
+    avgLevel(c) *
+    youth(c.rating) *
+    lift(modifiers(c, now).costs.repair);
   return { ap: RECOVERY.INSTANT_AP, gold: Math.max(1, Math.ceil(gold - 1e-9)) };
 }
 

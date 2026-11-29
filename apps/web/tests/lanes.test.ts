@@ -136,10 +136,12 @@ describe('a lane out of what it can make itself', () => {
     });
   });
 
-  it('points to where to get it while it cannot be made', () => {
+  // Session 310: out of a bar with no ore to smelt it, the ore is offered in the Gathering lane, where the
+  // replayed week's forge stood three days with only Where to get copper bar.
+  it('offers the ore its bar is smelted from, in the Gathering lane, while it cannot be made', () => {
     const v = view(forged(0));
     expect(v.make).toBeUndefined();
-    expect(v.fix?.item).toBe('copper-bar');
+    expect(v.gather).toEqual({ label: 'Gather copper ore', action: { feature: 'mining', id: 'copper-vein' } });
   });
 
   // Session 149: a lane out of an ingredient another lane is making now starts again by itself as it comes

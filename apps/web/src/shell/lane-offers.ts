@@ -39,7 +39,9 @@ export function makeOf(
 
 /** A lane out of an ingredient the Gathering lane can bring in, while no lane is bringing it (session 309): the
  *  review's forge stood "Out of copper ore" most nights, the ore mined only in the fire's lane, which goes out
- *  when the player leaves. */
+ *  when the player leaves. Out of what is made from such an ingredient (a bar, smelted from ore), the ingredient
+ *  is offered (session 310: the replayed week's forge stood "Out of copper bar" for three days with only Where
+ *  to get copper bar, the ore to smelt it gone). */
 export function gatherOf(
   features: readonly Feature[],
   lane: LaneId,
@@ -48,12 +50,16 @@ export function gatherOf(
 ): { label: string; action: ActionRef } | undefined {
   const item = stopped?.reason.code === 'outOfInputs' ? stopped.reason.detail?.item : undefined;
   if (typeof item !== 'string' || !canStart || lane === 'gathering') return undefined;
-  for (const f of features) {
-    const made = f.content.actions?.find((a) => !a.takes?.length && a.gives?.[0]?.item === item);
-    const action = made && { feature: f.id, id: made.id };
-    if (action && canStart('gathering', action))
-      return { label: t('lane.gather', { item: midSentence(t(`item.${item}`)) }), action };
-  }
+  const actions = features.flatMap((f) => (f.content.actions ?? []).map((a) => ({ feature: f.id, a })));
+  const maker = actions.find(({ a }) => a.takes?.length && a.gives?.[0]?.item === item);
+  const wanted = [item, ...(maker?.a.takes ?? []).map((g) => g.item)];
+  for (const want of wanted)
+    for (const { feature, a } of actions) {
+      if (a.takes?.length || a.gives?.[0]?.item !== want) continue;
+      const action = { feature, id: a.id };
+      if (canStart('gathering', action))
+        return { label: t('lane.gather', { item: midSentence(t(`item.${want}`)) }), action };
+    }
   return undefined;
 }
 
