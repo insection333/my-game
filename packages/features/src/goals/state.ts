@@ -27,6 +27,9 @@ export const ShortGoal = z
     follows: z.boolean().optional(),
     /** An invitation to try a skill never trained (session 23): one at a time. */
     tries: z.boolean().optional(),
+    /** A change of pace (session 306): a trained skill no lane works at, for half again the cache. One at a
+     *  time, beside the lanes' own goals, so a goal asks for a choice the lanes will not make. */
+    change: z.boolean().optional(),
   })
   .strict();
 export type ShortGoal = z.infer<typeof ShortGoal>;
@@ -40,6 +43,8 @@ export const DailyGoal = z
     base: z.number().nonnegative(),
     reward: Count,
     claimed: z.boolean(),
+    /** Swapped for a skill no lane works at (session 306), for half again the cache: once a day. */
+    swapped: z.boolean().optional(),
   })
   .strict();
 export type DailyGoal = z.infer<typeof DailyGoal>;

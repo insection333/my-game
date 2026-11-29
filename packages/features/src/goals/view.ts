@@ -28,6 +28,8 @@ export interface GoalRow {
     | { label: string; route: { feature: string; route: string; input: Json } }
     | null;
   note: string | null;
+  /** Today's other goal (session 306): what Swap would set instead, once a day. */
+  alt?: { text: string; route: { feature: string; route: string; input: Json } };
   /** The week's contract's tasks (session 172), each with its count and, once a week, Swap. */
   parts?: {
     text: string;

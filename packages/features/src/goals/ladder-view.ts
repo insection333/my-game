@@ -4,7 +4,7 @@ import { dayTurns, fmt, t } from '@idle-clash/content';
 import type { State } from '@idle-clash/kernel';
 import { combatOf } from '../shared/combat/state.ts';
 import type { Milestone } from './content.ts';
-import { currentDaily, dailyProgress, milestoneProgress, nextMilestone, shortProgress } from './ladder.ts';
+import { currentDaily, dailyProgress, dailySwap, milestoneProgress, nextMilestone, shortProgress } from './ladder.ts';
 import { bestIn, paces } from '../shared/pace.ts';
 import { dayOf, goalsOf, type DailyGoal, type ShortGoal } from './state.ts';
 import { inLane, startCommand, workingIn, type GoalRow } from './view.ts';
@@ -63,7 +63,8 @@ function shortRow(state: State, now: number, s: ShortGoal): GoalRow {
     return {
       state: 'todo',
       button: { label: t('goals.start'), command: startCommand(state, now, s.action, s.lane) },
-      note: null,
+      // A change of pace says why it pays more (session 306).
+      note: s.change ? t('goals.change') : null,
     };
   });
 }
@@ -80,7 +81,7 @@ function dailyRow(state: State, now: number, d: DailyGoal): GoalRow {
       button: null,
       note: t('goals.doneToday', { back: dayTurns(now) }),
     };
-  return row('daily', name, d.reward, dailyProgress(state, d), () => {
+  const shown = row('daily', name, d.reward, dailyProgress(state, d), () => {
     const best = bestIn(paces(state), d.skill);
     const lane = best && workingIn(state, best.action);
     if (!best || lane) return { state: lane ? 'working' : 'todo', button: null, note: lane ? inLane(lane) : null };
@@ -90,6 +91,17 @@ function dailyRow(state: State, now: number, d: DailyGoal): GoalRow {
       note: null,
     };
   });
+  // Once a day, the day's goal may be swapped for a skill no lane works at, for half again the cache (session
+  // 306): offered, never asked, so a hands-off player's goal still finishes by itself.
+  const alt = shown.state === 'ready' ? null : dailySwap(state, d, now);
+  if (!alt) return shown;
+  return {
+    ...shown,
+    alt: {
+      text: t('goals.daily.alt', { goal: dailyName(alt, now), amount: fmt.int(alt.reward) }),
+      route: { feature: 'goals', route: 'swapDaily', input: {} },
+    },
+  };
 }
 
 export const milestoneName = (m: Milestone) => {

@@ -6,7 +6,15 @@ import { give, LANE_IDS, noteMoment, type GameEvent, type State } from '@idle-cl
 import { cacheFor, openCache, type Cache } from './cache.ts';
 import { FIRST_STEPS, MILESTONES } from './content.ts';
 import { firstStepsDone, isDone, payFirst } from './first-steps.ts';
-import { currentDaily, dailyProgress, makeDaily, makeShort, milestoneProgress, shortProgress } from './ladder.ts';
+import {
+  currentDaily,
+  dailyProgress,
+  dailySwap,
+  makeDaily,
+  makeShort,
+  milestoneProgress,
+  shortProgress,
+} from './ladder.ts';
 import { dailyName, milestoneName, shortName } from './ladder-view.ts';
 import { dayOf, goalsOf, setGoals, type GoalsState, type ShortGoal } from './state.ts';
 import { noteSeasonGoal, openSeason, seasonUnseen } from '../shared/season-state.ts';
@@ -151,6 +159,18 @@ export function claim(state: State, goal: string, now: number): Answer<ClaimResu
     result: { ok: true },
     events: [{ type: 'goalDone', at: now, goal, ...(name ? { name } : {}), ...(cache ? { cache } : {}) }],
   };
+}
+
+/** Swaps today's goal for a skill no lane works at, for half again the cache, once a day (session 306). */
+export function swapDaily(state: State, now: number): Answer<{ ok: boolean }> {
+  const g = goalsOf(state);
+  const d = currentDaily(state, g.daily, now);
+  const p = d && dailyProgress(state, d);
+  const next = d && p && p.now < p.of ? dailySwap(state, d, now) : null;
+  if (!next) return { state, result: { ok: false }, events: [] };
+  const out = structuredClone(state);
+  setGoals(out, { ...g, daily: next });
+  return { state: out, result: { ok: true }, events: [] };
 }
 
 /** Swaps one of the week's tasks for another, once a week (session 172). */

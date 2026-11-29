@@ -215,6 +215,20 @@ function Goal({ row }: { row: GoalRow }) {
         ) : undefined
       }
       progress={row.state !== 'claimed' && <ProgressBar value={row.progress} label={row.name} />}
+      foot={
+        // Today's other goal, once a day (session 306).
+        row.alt && (
+          <span className={s.goalAlt} data-goal-alt>
+            <span>{row.alt.text}</span>
+            <Button
+              variant="quiet"
+              onClick={() => game.act(row.alt!.route.feature, row.alt!.route.route, row.alt!.route.input)}
+            >
+              {t('goals.daily.swap')}
+            </Button>
+          </span>
+        )
+      }
       actions={
         b && (
           <Button
