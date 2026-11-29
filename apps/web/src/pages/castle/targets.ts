@@ -55,7 +55,10 @@ export function paysLine(
 ): string {
   if (target.merc) {
     const pays = E.strongholdSpoils(c, target.merc, chest, now);
-    return pays.bounty > 0
+    // A bounty is said when it is worth saying (session 308): a new lord's read "a bounty of 15 gold" beside a
+    // 6,098-gold siege, a reward that read as a joke; under a tenth of the fee, the war marks are what it pays.
+    const fee = E.mercenaryCosts(c, target.merc, now).gold;
+    return pays.bounty > 0 && pays.bounty * BOUNTY_WORTH >= fee
       ? t('castle.target.pays', { marks: fmt.int(pays.marks), gold: fmt.short(pays.bounty) })
       : t('castle.target.paysMarks', { marks: fmt.int(pays.marks) });
   }
@@ -83,6 +86,13 @@ export function standingOf(c: E.Castle, target: Target, now: number): Standing |
 /** A stronghold no roll can take (session 75): its chance is exact, and at nought a siege only pays and
  *  wounds, so its button is closed. A lord's chance is an estimate, and stays open. */
 export const outOfReach = (target: Target, chance: number | null) => target.merc !== null && chance === 0;
+
+/** A bounty is said when it is worth a tenth of the siege's fee or more (session 308). */
+export const BOUNTY_WORTH = 10;
+
+/** The heal that brings a foe held back by the wounds into reach (session 308): all of them, at once, for its
+ *  AP and gold; a new lord's first lost siege held every stronghold back with only "heal them on the Army". */
+export const healAll = (castle: E.Castle, now: number) => E.instantCost(castle, castle.infirmaryPct, now);
 
 /** A foe held beyond reach by the lord's own wounded alone (session 145): no roll takes it now, yet some
  *  would with the troops healed, so the row names the wounds rather than the foe. */

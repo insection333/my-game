@@ -10,9 +10,9 @@ import { opsLines, spiesWouldTake } from './FoeSpies.tsx';
 import { FoeCard } from './FoeCard.tsx';
 import { allAt, fieldFor, hostOf } from './hosts.ts';
 import { fortressName } from './labels.ts';
-import { fight } from './store.ts';
-import { hasAp, useSyncedCastle } from './synced.ts';
-import { heldByWounds, pct, sheetOf } from './targets.ts';
+import { castleRun, fight } from './store.ts';
+import { affords, hasAp, useSyncedCastle } from './synced.ts';
+import { healAll, heldByWounds, pct, sheetOf } from './targets.ts';
 import w from './war.module.css';
 
 /** A foe beyond reach while the lord's troops are wounded, and healing would bring it back (session 145). */
@@ -75,23 +75,43 @@ export function Fortress() {
               </Button>
             }
             attack={
-              <Button
-                variant="primary"
-                disabled={busy || beyond || !hasAp(castle, SINKS.INCURSION_AP)}
-                onClick={() =>
-                  void fight(
-                    'incursion',
-                    { type: 'incursion', shares: [...best.shares] },
-                    fieldFor(castle, best.shares, fortressNow(castle, now), tier, fortress.id),
-                  )
-                }
-              >
-                {t('castle.incursion.assault', { ap: fmt.int(SINKS.INCURSION_AP) })}
-              </Button>
+              // Held back by the wounds alone (session 308): Heal stands where Assault would.
+              beyond && heldByWounds(castle, fortressNow(castle, now), now) ? (
+                <HealButton />
+              ) : (
+                <Button
+                  variant="primary"
+                  disabled={busy || beyond || !hasAp(castle, SINKS.INCURSION_AP)}
+                  onClick={() =>
+                    void fight(
+                      'incursion',
+                      { type: 'incursion', shares: [...best.shares] },
+                      fieldFor(castle, best.shares, fortressNow(castle, now), tier, fortress.id),
+                    )
+                  }
+                >
+                  {t('castle.incursion.assault', { ap: fmt.int(SINKS.INCURSION_AP) })}
+                </Button>
+              )
             }
           />
         </div>
       </Panel>
     </section>
+  );
+}
+
+/** Heal for its AP and gold, where the wounds alone hold a foe back (session 308). */
+export function HealButton({ at = 'incursion' }: { at?: string }) {
+  const { castle, now, purse, busy } = useSyncedCastle();
+  if (!castle) return null;
+  const heal = healAll(castle, now);
+  return (
+    <Button
+      disabled={busy || !hasAp(castle, heal.ap) || !affords(castle, purse, heal.gold)}
+      onClick={() => void castleRun({ type: 'mend', what: 'wounds' }, at)}
+    >
+      {t('castle.healFor', { gold: fmt.short(heal.gold), ap: fmt.int(heal.ap) })}
+    </Button>
   );
 }
