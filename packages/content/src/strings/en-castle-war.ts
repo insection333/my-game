@@ -62,6 +62,7 @@ export const castleWar = {
   'castle.merc.strongest': 'Strongest in {units}; {trap} at the gate',
   'castle.merc.even': 'An even garrison; {trap} at the gate',
   'castle.siege': 'Siege for {gold} and {ap} AP',
+  'castle.healFor': 'Heal for {gold} and {ap} AP',
   'castle.siege.title': 'Siege',
   'castle.chance': '{pct} chance to win',
   'castle.chance.estimate': 'About {pct} chance to win (from their rating and the scouting)',

@@ -10,7 +10,7 @@ import { Fought } from './Fought.tsx';
 import { opsLines } from './FoeSpies.tsx';
 import { FoeCard } from './FoeCard.tsx';
 import { allAt, fieldFor, hostOf, targetLevel } from './hosts.ts';
-import { woundedWords } from './Fortress.tsx';
+import { HealButton, woundedWords } from './Fortress.tsx';
 import { garrisonWords } from './labels.ts';
 import { when } from './Reports.tsx';
 import { castleRun, fight } from './store.ts';
@@ -50,6 +50,8 @@ export function TargetRow({ target }: { target: Target }) {
     void fight(target.id, { type: 'siege', target: target.id, ...(shares ? { shares } : {}) }, field);
   const taken = Math.max(0, ...E.pairOf(castle, target.id, now).sieges);
   const fallen = standing?.kind === 'fallen';
+  // Held back by the wounds alone (session 308): Heal stands where Siege would, one press back into reach.
+  const wounded = !fallen && def !== null && beyond && heldByWounds(castle, def, now);
   const odds = fallen
     ? t('castle.target.fellAt', { when: when(taken, now), back: dayTurns(now) })
     : chance === null
@@ -109,6 +111,8 @@ export function TargetRow({ target }: { target: Target }) {
           >
             {t('castle.scoutFor', { gold: fmt.short(scoutCost.gold), ap: fmt.int(scoutCost.ap) })}
           </Button>
+        ) : wounded ? (
+          <HealButton at={target.id} />
         ) : (
           <Button
             disabled={busy || beyond || !hasAp(castle, costs.ap) || !affords(castle, purse, costs.gold)}

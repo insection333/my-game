@@ -172,7 +172,8 @@ async function onAWideScreen(served: Served, problems: string[]) {
     const standing = rows.filter((r) => /to win|Beyond you/.test(r));
     if (!standing.length || standing.some((r) => !r.includes('at the gate')))
       problems.push('Castle: a stronghold does not say what holds it beside its chance');
-    const fees = new Set(standing.map((r) => /Siege for ([^\n]+)/.exec(r)?.[1]));
+    // A stronghold the wounds hold back offers Heal in place of its Siege (session 308), so it has no fee to read.
+    const fees = new Set(standing.flatMap((r) => /Siege for ([^\n]+)/.exec(r)?.[1] ?? []));
     if (fees.size !== 1)
       problems.push(`Castle: the day's strongholds cost differently to besiege (${[...fees].join(', ')})`);
     step = "a lord's Plan shares its Siege's line";
