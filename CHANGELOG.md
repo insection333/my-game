@@ -442,3 +442,4 @@
 - Session 301: a script missing while presses wait to be sent no longer reloads the page under them; it reloads once they are sent.
 - Session 302: a notice pressed with the game open takes its tab to the page in place, keeping a letter half written and the presses waiting to be sent.
 - Session 303: a sheet shut hands the focus back to the account menu's picture, or to the page's heading when what opened it is gone, where it fell to the page's body.
+- Session 304: a Rare find the log already holds folds into one recap line, is a toast while playing and stays out of the tray; first finds and Legendaries keep their moment.

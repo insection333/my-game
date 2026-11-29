@@ -77,18 +77,28 @@ export function recapLines(a: AwaySummary, notices: readonly GameEvent[] = []): 
       href: '/storehouse/log',
     });
   }
-  // Rare finds the log already held, one line an item: "Rare find: Torn banner ×4".
+  // Rare finds the log already held: one kind, its own line ("Rare find: Torn banner ×4"); several, one line
+  // named by the three found most (session 304: a week's recaps opened with three or four of these lines, so
+  // a find no longer read as one), as the Uncommon line is.
   const rares = new Map<string, number>();
   for (const e of finds)
     if (e.rarity === 'rare' && !e.first && !firstSeen.has(e.item)) rares.set(e.item, (rares.get(e.item) ?? 0) + 1);
-  for (const [item, count] of rares) {
-    const text = t('moment.find', { rarity: t('rarity.rare'), item: t(`item.${item}`) });
-    lines.push({
-      kind: 'rare',
-      text: count > 1 ? t('recap.times', { what: text, count: fmt.int(count) }) : text,
-      icon: item,
-      href: '/storehouse/log',
-    });
+  if (rares.size) {
+    const most = [...rares].sort((x, y) => y[1] - x[1]);
+    const named = ([item, count]: [string, number]) =>
+      count > 1 ? t('action.gives', { item: t(`item.${item}`), count: fmt.int(count) }) : t(`item.${item}`);
+    const one = (count: number) => {
+      const what = t('moment.find', { rarity: t('rarity.rare'), item: t(`item.${most[0][0]}`) });
+      return count > 1 ? t('recap.times', { what, count: fmt.int(count) }) : what;
+    };
+    const text =
+      most.length === 1
+        ? one(most[0][1])
+        : t('recap.uncommonNamed', {
+            count: t('recap.rareFinds', { count: fmt.int(most.reduce((n, [, k]) => n + k, 0)) }),
+            items: most.slice(0, 3).map(named).join(', '),
+          });
+    lines.push({ kind: 'rare', text, icon: most[0][0], href: '/storehouse/log' });
   }
   // Levels, one line a skill: "Mining reached level 14".
   const levels = new Map<string, number>();

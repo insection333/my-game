@@ -120,6 +120,8 @@ describe('t', () => {
       'errand.gifts',
       // Offered from two lots ready (session 256).
       'pedlar.handInAll',
+      // Rare finds folded into one line only when two kinds or more came (session 304).
+      'recap.rareFinds',
       // The 500 completions a Rare find gives, and the log sizes milestones ask for.
       'item.panel.use',
       'moment.findUsed.body',
