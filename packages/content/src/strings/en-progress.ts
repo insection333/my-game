@@ -150,6 +150,24 @@ export const progress: Record<string, string> = {
   'recap.uncommon': '{count} Uncommon finds',
   'recap.uncommonOne': 'An Uncommon find',
   'recap.rareFinds': '{count} Rare finds',
+  'opening.contract': "The week's contract",
+  'opening.pedlar': 'The pedlar',
+  'opening.bounties': 'Bounties',
+  'opening.realm': "The realm's boss",
+  'opening.next': 'Opens at total level {level}: {away} levels away',
+  'opening.nextOne': 'Opens at total level {level}: 1 level away',
+  'opened.contract.title': "Opened: the week's contract",
+  'opened.contract.body':
+    'A few tasks each week drawn from your own work, paid in a supply cache. It stands under your goals.',
+  'opened.pedlar.title': 'Opened: the pedlar',
+  'opened.pedlar.body':
+    'Each day the pedlar wants a few things you have found, gathered or cooked, and pays well for them. He waits in Next up.',
+  'opened.bounties.title': 'Opened: bounties',
+  'opened.bounties.body':
+    'Each day a few foes carry a price on the Combat page: fight them in your lane for gold and marks.',
+  'opened.realm.title': "Opened: the realm's boss",
+  'opened.realm.body':
+    "One boss a week that the whole realm fights together, each at their own measure. Strike it once a day from Combat's Expeditions tab.",
   'recap.uncommonNamed': '{count}: {items}',
   'recap.times': '{what} ×{count}',
   'recap.more': 'And {count} more',

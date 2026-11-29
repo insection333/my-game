@@ -37,6 +37,7 @@ export const expeditions = defineFeature({
     'deepHome',
     'bossRested',
     'realmRested',
+    'needsTotal',
     'roundDone',
     'noWeapon',
     'tooHurt',

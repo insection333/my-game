@@ -29,6 +29,9 @@ export function remedyFor(
       return { label: t('lane.fix.weapon'), path: '/combat' };
     case 'storehouseFull':
       return { label: t('lane.fix.space'), path: '/storehouse' };
+    case 'needsTotal':
+      // Opened by the total level (session 305): any skill raised brings it nearer.
+      return { label: t('lane.fix.total'), path: '/skills' };
     case 'hitpointsTooLow':
       return { label: t('lane.fix.train', { skill: t('skill.hitpoints') }), path: '/skills/hitpoints' };
     case 'levelTooLow':

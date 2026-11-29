@@ -10,6 +10,7 @@ import { allFinds, foods, itemOf, skillActions } from './catalog.ts';
 import { FOODS } from './combat/data.ts';
 import { dayOf, handedToday } from './pedlar.ts';
 import { skillLevel } from './skill.ts';
+import { isOpen } from './openings.ts';
 
 export type LotKind = 'find' | 'material' | 'dish';
 export interface Lot {
@@ -44,6 +45,8 @@ function pick(state: State, day: string, kind: LotKind, candidates: string[]): s
 const materialCount = (level: number) => Math.max(100, Math.round((100 + level * 3) / 50) * 50);
 
 export function lotsOf(state: State, day: string): Lot[] {
+  // The pedlar comes at total level 60 (session 305).
+  if (!isOpen(state, 'pedlar')) return [];
   const lots: Lot[] = [];
   const found = allFinds()
     .filter((f) => f.rarity === 'uncommon' && Object.hasOwn(state.found, f.item))

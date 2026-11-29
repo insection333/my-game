@@ -12,6 +12,7 @@ import { realmWords } from './realm-words.ts';
 import { bountyWords } from './bounty-words.ts';
 import { deepDoneWords } from './expeditions/deep-words.ts';
 import { seasonOpenedWords } from './season-view.ts';
+import { openedWords } from './openings.ts';
 import { remedyFor } from './remedy.ts';
 import { cheeredWords, giftCameWords } from './social-words.ts';
 
@@ -273,6 +274,10 @@ function lineOf(e: GameEvent): (RecapLine & { at: number }) | null {
     case 'seasonOpened': {
       const w = seasonOpenedWords(e);
       return { kind: 'goal', text: `${w.title}. ${w.body}`, icon: w.icon, href: '/', at: e.at };
+    }
+    case 'opened': {
+      const w = openedWords(e);
+      return { kind: 'goal', text: `${w.title}. ${w.body}`, icon: w.icon, href: w.href, at: e.at };
     }
     case 'laneStopped':
       if (isQuietStop(e.reason.code)) return null;

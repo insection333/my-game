@@ -29,6 +29,7 @@ export const lanes = {
   'lane.fix.food': 'Buy food',
   'lane.fix.weapon': 'Wear a weapon',
   'lane.fix.space': 'Make room',
+  'lane.fix.total': 'Raise your skills',
   'lane.fix.train': 'Train {skill}',
   'lane.again': 'Start again',
   'lane.againFight': 'Fight again',

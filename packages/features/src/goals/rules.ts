@@ -10,6 +10,7 @@ import { currentDaily, dailyProgress, makeDaily, makeShort, milestoneProgress, s
 import { dailyName, milestoneName, shortName } from './ladder-view.ts';
 import { dayOf, goalsOf, setGoals, type GoalsState, type ShortGoal } from './state.ts';
 import { noteSeasonGoal, openSeason, seasonUnseen } from '../shared/season-state.ts';
+import { isOpen, openingsUnread, sayOpenings, unsaid } from '../shared/openings.ts';
 import { currentWeek, makeWeek, swapTask, weekDone, weekOf } from './week.ts';
 import { weekName } from './week-view.ts';
 
@@ -34,8 +35,12 @@ function filled(state: State, g: GoalsState, now: number): GoalsState {
     const daily = makeDaily(state, now);
     if (daily) next = { ...next, daily };
   }
-  // The week's contract (session 172): made once the day's goal can be, kept until claimed or its week ends.
-  if (!currentWeek(state, next.week, now) || (next.week?.claimed && next.week.week !== weekOf(now))) {
+  // The week's contract (session 172): made once the day's goal can be, kept until claimed or its week ends;
+  // opened at total level 50 since session 305.
+  if (
+    isOpen(state, 'contract') &&
+    (!currentWeek(state, next.week, now) || (next.week?.claimed && next.week.week !== weekOf(now)))
+  ) {
     const week = makeWeek(state, now);
     if (week) next = { ...next, week };
   }
@@ -68,10 +73,12 @@ export function needsRefresh(state: State, now: number): boolean {
   return (
     firstStepsDone(state) &&
     (seasonUnseen(state, now) ||
+      openingsUnread(state) ||
+      unsaid(state).length > 0 ||
       g.short.length < 3 ||
       !currentDaily(state, g.daily, now) ||
       (g.daily?.claimed === true && g.daily.day !== dayOf(now)) ||
-      (!currentWeek(state, g.week, now) && makeWeek(state, now) !== null) ||
+      (isOpen(state, 'contract') && !currentWeek(state, g.week, now) && makeWeek(state, now) !== null) ||
       (g.week?.claimed === true && g.week.week !== weekOf(now)) ||
       g.short.some((s) => s.at === undefined || stale(state, s, now)))
   );
@@ -80,12 +87,15 @@ export function needsRefresh(state: State, now: number): boolean {
 export function refresh(state: State, now: number): Answer<{ ok: true }> {
   const g = goalsOf(state);
   const next = filled(state, g, now);
-  if (next === g && !seasonUnseen(state, now)) return { state, result: { ok: true }, events: [] };
+  if (next === g && !seasonUnseen(state, now) && !openingsUnread(state) && !unsaid(state).length)
+    return { state, result: { ok: true }, events: [] };
   const out = structuredClone(state);
   setGoals(out, next);
-  // A new season is said on the first visit in it, as its first day's goal is made (session 166).
+  // A new season is said on the first visit in it, as its first day's goal is made (session 166); a system
+  // the player's total level opens, as it opens (session 305).
   const season = openSeason(out, now);
-  return { state: out, result: { ok: true }, events: season ? [season] : [] };
+  const opened = sayOpenings(out, now);
+  return { state: out, result: { ok: true }, events: [...(season ? [season] : []), ...opened] };
 }
 
 /** Claims a finished goal: its reward, a moment, and the goal marked done. Claiming twice does nothing. */

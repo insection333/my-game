@@ -3,7 +3,7 @@
 // castle ready to raise once the total level allows, and before that how far off it opens, so a newcomer
 // learns of it in their first minutes (it opens at total level 30, about twenty minutes in).
 import { fmt, t, UNLOCKS } from '@idle-clash/content';
-import { castleEngine, totalLevel } from '@idle-clash/features';
+import { castleEngine, isOpen, OPENINGS, totalLevel } from '@idle-clash/features';
 import type { State } from '@idle-clash/kernel';
 import { ItemIcon } from '@idle-clash/ui';
 import { navigate } from '../router.ts';
@@ -52,5 +52,30 @@ export function CastleRow({ text }: { text: string }) {
       </span>
       <span className={s.rowText}>{text}</span>
     </a>
+  );
+}
+
+/** Once Castle Clash is open, the next system the player's total level opens (session 305), so the first days
+ *  have something coming: "Bounties: opens at total level 80, 12 levels away". */
+export function OpeningRow({ state }: { state: State }) {
+  const level = totalLevel(state);
+  if (!castleEngine.castleOpen(level)) return null;
+  const next = OPENINGS.find((o) => !isOpen(state, o.id));
+  if (!next) return null;
+  const away = next.level - level;
+  return (
+    <div data-ui="Row" data-opening className={s.row}>
+      <span className={s.rowHead}>
+        <span className={s.rowName}>
+          <ItemIcon name={next.icon} size={24} />
+          {t(next.name)}
+        </span>
+      </span>
+      <span className={s.rowText}>
+        {away === 1
+          ? t('opening.nextOne', { level: fmt.int(next.level) })
+          : t('opening.next', { level: fmt.int(next.level), away: fmt.int(away) })}
+      </span>
+    </div>
   );
 }

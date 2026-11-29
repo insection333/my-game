@@ -22,7 +22,7 @@ import s from './pages.module.css';
 import { Tour } from '../shell/Tour.tsx';
 import { Today } from './Today.tsx';
 import { Steading } from './Steading.tsx';
-import { CastleRow, castleNote } from './HearthCastle.tsx';
+import { CastleRow, castleNote, OpeningRow } from './HearthCastle.tsx';
 import { WeekGoal } from './WeekGoal.tsx';
 import { Errands, useErrands } from './HearthErrands.tsx';
 import { FollowedDeeds, useFollowed } from './HearthDeeds.tsx';
@@ -175,6 +175,8 @@ export function Hearth() {
                 ))}
                 {/* Before Castle Clash opens: how far off it is (session 167). */}
                 {castle && !castle.first && <CastleRow text={castle.text} />}
+                {/* What the total level opens next (session 305). */}
+                <OpeningRow state={state} />
               </Slot>
             </Panel>
           </section>
