@@ -650,3 +650,13 @@ a.line:hover {
   align-items: center;
   gap: var(--s-2);
 }
+
+/* Today's other goal (session 306): a quiet line under the day's goal with its Swap. */
+.goalAlt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}

@@ -6,7 +6,7 @@ import { defineFeature, defineRoute, type Json } from '../define.ts';
 import { firstStepRows, firstStepsDone } from './first-steps.ts';
 import { ladderRows } from './ladder-view.ts';
 import { standingView } from './ranks.ts';
-import { claim, claimAll, needsRefresh, refresh, swap } from './rules.ts';
+import { claim, claimAll, needsRefresh, refresh, swap, swapDaily } from './rules.ts';
 import { milestonesReady } from './ladder.ts';
 import { goalsOf } from './state.ts';
 import { giftErrands, giftsView, openGift } from './gift.ts';
@@ -54,6 +54,12 @@ export const goals = defineFeature({
       input: z.object({ task: z.number().int().min(0).max(3) }).strict(),
       example: { task: 0 },
       run: (state, input, now) => swap(state, input.task, now),
+    }),
+    // Today's goal for a skill no lane works at, once a day (session 306).
+    swapDaily: defineRoute({
+      input: z.object({}).strict(),
+      example: {},
+      run: (state, _input, now) => swapDaily(state, now),
     }),
     // A friend's gift opened (session 254).
     openGift: defineRoute({

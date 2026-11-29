@@ -18,6 +18,8 @@ export { earning, nice };
 const SHORT_S = 12.5 * 60;
 const SHORT_PAY_S = 10 * 60;
 const DAILY_S = 40 * 60;
+/** What a goal asking for work the lanes are not doing pays, against one that follows them (session 306). */
+export const CHANGE_PAY = 1.5;
 
 /** Skills the player has trained, each with its best pace (Hitpoints rises with a style, so not alone). */
 function trained(state: State, list: readonly Pace[]): Pace[] {
@@ -77,10 +79,32 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
     };
   }
   const asked = new Set(g.short.map((s) => `${s.action.feature}:${s.action.id}`));
-  const lanes = atWork(state, list).filter((p) => !asked.has(`${p.action.feature}:${p.action.id}`));
+  const working = atWork(state, list);
+  const lanes = working.filter((p) => !asked.has(`${p.action.feature}:${p.action.id}`));
   const options = trained(state, list);
   if (!options.length && !lanes.length) return null;
   const busy = new Set(g.short.map((s) => s.skill));
+  // A change of pace (session 306): beside a goal the lanes already work at, one at a time asks for a trained
+  // skill no lane works at, for half again the cache, so the ladder holds a choice and not only a payslip.
+  const away = new Set(working.map((p) => p.skill));
+  const change = options.filter((p) => !away.has(p.skill) && !busy.has(p.skill));
+  // Made once every lane's work has a goal, or as the third at the latest.
+  const due = g.short.length === 2 || (g.short.length > 0 && !lanes.length);
+  if (due && !g.short.some((s) => s.tries || s.change) && change.length) {
+    const p = change[Math.floor(seeded(state.seed)('goals-change', g.made) * change.length)];
+    return {
+      id: `short-${g.made}`,
+      kind: 'count',
+      action: p.action,
+      skill: p.skill,
+      lane: p.lane,
+      target: Math.max(5, nice(SHORT_S / p.secondsEach)),
+      base: p.done,
+      reward: Math.max(15, nice(earning(list) * SHORT_PAY_S * CHANGE_PAY)),
+      at: now,
+      change: true,
+    };
+  }
   const fresh = options.filter((p) => !busy.has(p.skill));
   const pool = lanes.length ? lanes : fresh.length ? fresh : options;
   const r = seeded(state.seed);
@@ -117,7 +141,31 @@ export function makeDaily(state: State, now: number): DailyGoal | null {
   if (!options.length) return null;
   const day = dayOf(now);
   const r = seeded(state.seed);
-  const p = options[Math.floor(r('daily', Number(day.replaceAll('-', ''))) * options.length)];
+  return dailyOf(
+    state,
+    list,
+    options[Math.floor(r('daily', Number(day.replaceAll('-', ''))) * options.length)],
+    now,
+    1,
+  );
+}
+
+/** Today's other goal (session 306): a trained skill no lane works at all day, for half again the cache; the
+ *  day's goal may be swapped for it once. Null when every trained skill is at work. */
+export function dailySwap(state: State, d: DailyGoal, now: number): DailyGoal | null {
+  if (d.swapped || d.claimed || d.day !== dayOf(now)) return null;
+  const list = paces(state);
+  const working = new Set(atWork(state, list, true).map((p) => p.skill));
+  const style = state.lanes.combat.current?.action.feature === 'expeditions' ? styleOf(state) : null;
+  if (style) working.add(style);
+  const options = trained(state, list).filter((p) => !working.has(p.skill) && p.skill !== d.skill);
+  if (!options.length) return null;
+  const p = options[Math.floor(seeded(state.seed)('daily-swap', Number(d.day.replaceAll('-', ''))) * options.length)];
+  return { ...dailyOf(state, list, p, now, CHANGE_PAY), swapped: true };
+}
+
+function dailyOf(state: State, list: readonly Pace[], p: Pace, now: number, pay: number): DailyGoal {
+  const day = dayOf(now);
   const lasting = 1 + xpBonusPct(state, p.skill, findsIn(p.skill), now, 0, false) / 100;
   const xpPerS = (p.xpEach * lasting) / p.secondsEach;
   return {
@@ -125,7 +173,7 @@ export function makeDaily(state: State, now: number): DailyGoal | null {
     skill: p.skill,
     target: nice(xpPerS * DAILY_S),
     base: xpOf(state, p.skill),
-    reward: nice(earning(list) * 3600),
+    reward: nice(earning(list) * 3600 * pay),
     claimed: false,
   };
 }

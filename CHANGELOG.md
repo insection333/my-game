@@ -444,3 +444,4 @@
 - Session 303: a sheet shut hands the focus back to the account menu's picture, or to the page's heading when what opened it is gone, where it fell to the page's body.
 - Session 304: a Rare find the log already holds folds into one recap line, is a toast while playing and stays out of the tray; first finds and Legendaries keep their moment.
 - Session 305: the week's contract, the pedlar, bounties and the realm's boss open at total levels 50, 60, 80 and 100, each said once as it opens, and Next up names the next to come.
+- Session 306: one short goal asks for a skill no lane works at, and the day's goal may be swapped once for one, each for half again the cache.
