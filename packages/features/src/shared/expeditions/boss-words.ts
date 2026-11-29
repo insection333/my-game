@@ -21,6 +21,13 @@ export function bossFoughtWords(e: BossFought): {
         ? [t('boss.spoils.marks', { marks: fmt.int(e.marks) })]
         : []),
   ];
+  // A challenge level beaten for the first time (session 307) is said as such, in a banner.
+  if (e.record && e.challenge)
+    return {
+      title: t('boss.challenge.beaten', { boss, level: fmt.int(e.challenge) }),
+      body: paid.length ? paid.join(', ') : null,
+      size: 'banner',
+    };
   return {
     title: t(e.first ? 'boss.firstWin' : 'boss.beaten', { boss }),
     body: paid.length ? paid.join(', ') : null,

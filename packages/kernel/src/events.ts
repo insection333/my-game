@@ -56,7 +56,17 @@ export interface EventMap {
   workRaised: { work: string; stage: number };
   /** A boss fought alone in the lane (session 72): beaten or held, what a win paid (gold, the boss's
    *  trophy, marks), and whether it was the first time it fell. */
-  bossFought: { boss: string; won: boolean; gold: number; drop: string | null; marks: number; first: boolean };
+  bossFought: {
+    boss: string;
+    won: boolean;
+    gold: number;
+    drop: string | null;
+    marks: number;
+    first: boolean;
+    /** Its challenge level (session 307), when set; `record`, a level beaten for the first time. */
+    challenge?: number;
+    record?: boolean;
+  };
   /** An expedition came home (step 16): where and how long, the road taken, how it ended (the boss
    *  beaten or not, or a retreat before it), the stages cleared of all, the marks and finds it brought. */
   expeditionDone: {

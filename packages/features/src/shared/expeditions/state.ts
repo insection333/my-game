@@ -93,6 +93,9 @@ export const ExpeditionState = z
     /** Whether a run that comes home with its boss beaten sets out again on a new route of the same length into
      *  the same region (session 239: a run's lane stood idle for the rest of a day away). Unset is on. */
     again: z.boolean().optional(),
+    /** A boss's challenge (session 307): the level each is set to in the lane, and the highest beaten. */
+    challenge: z.record(Key, z.number().int().min(1).max(10)).optional(),
+    challenged: z.record(Key, z.number().int().min(1).max(10)).optional(),
     /** The day's bosses (session 239): the fights one press set for the day, the realm's boss as `realm`, fought
      *  in this order in the Combat lane as `expeditions:bosses`, each once. */
     round: z

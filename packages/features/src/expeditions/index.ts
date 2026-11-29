@@ -13,6 +13,7 @@ import { bossRows, expeditionView } from './views.ts';
 import { realmView, takeShare } from './realm.ts';
 import { expeditionErrands } from './errands.ts';
 import { trade } from './trade.ts';
+import { setChallenge } from './challenge.ts';
 import { descend, surfaceNow } from './deep.ts';
 import { deepView } from './deep-view.ts';
 import { raiseDeepRelic } from './deep-relics.ts';
@@ -62,6 +63,12 @@ export const expeditions = defineFeature({
       input: z.object({ on: z.boolean() }).strict(),
       example: { on: false },
       run: (state, input) => setAgain(state, input.on),
+    }),
+    // A boss's challenge level (session 307).
+    challenge: defineRoute({
+      input: z.object({ boss: z.string().max(64), level: z.number().int().min(0).max(10) }).strict(),
+      example: { boss: 'barrow-king', level: 1 },
+      run: (state, input) => setChallenge(state, input.boss, input.level),
     }),
     // The day's bosses (session 239): the fights set for today, then started in the Combat lane.
     round: defineRoute({

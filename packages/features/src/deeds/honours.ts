@@ -141,6 +141,8 @@ export const HONOURS: readonly Honour[] = [
   title('wyrmslayer', by('boss-ember-wyrm')),
   // Every boss beaten (session 210, six of them).
   title('bossbane', by('bosses-all')),
+  // Every boss beaten at challenge 10 (session 307).
+  title('peerless', by('challenge-all')),
   title('trailblazer', by('runs-250')),
   // The Deep (session 215): its 100th depth (about the year's end) and its 150th (about two years in).
   title('deepdelver', by('deep-100')),

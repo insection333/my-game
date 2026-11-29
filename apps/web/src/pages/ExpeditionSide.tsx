@@ -107,6 +107,10 @@ function Boss({ boss, round }: { boss: BossRow; round: RoundView | null }) {
           <Pill tone={VERDICT_TONE[boss.verdictId as keyof typeof VERDICT_TONE]}>{boss.verdict}</Pill>
         ) : undefined
       }
+      foot={
+        // Its challenge (session 307), once beaten: Lower and Raise, closed while the lane fights it.
+        boss.challenge && <Challenge boss={boss.id} c={boss.challenge} busy={fighting || turn === 'waiting'} />
+      }
       actions={
         boss.ready &&
         !fighting &&
@@ -123,6 +127,25 @@ function Boss({ boss, round }: { boss: BossRow; round: RoundView | null }) {
         )
       }
     />
+  );
+}
+
+function Challenge({ boss, c, busy }: { boss: string; c: NonNullable<BossRow['challenge']>; busy: boolean }) {
+  const set = (level: number) => game.act('expeditions', 'challenge', { boss, level });
+  return (
+    <span className={s.challenge} data-challenge>
+      <span>
+        <strong>{c.level}</strong> {c.note}
+      </span>
+      <span className={s.challengeButtons}>
+        <Button variant="quiet" disabled={busy || c.down === null} onClick={() => c.down !== null && set(c.down)}>
+          {t('boss.challenge.lower')}
+        </Button>
+        <Button variant="quiet" disabled={busy || c.up === null} onClick={() => c.up !== null && set(c.up)}>
+          {t('boss.challenge.raise')}
+        </Button>
+      </span>
+    </span>
   );
 }
 

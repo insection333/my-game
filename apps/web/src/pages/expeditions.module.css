@@ -291,3 +291,18 @@
   flex: none;
   accent-color: var(--woad);
 }
+
+/* A boss's challenge (session 307): its level and what it does, with Lower and Raise. */
+.challenge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-2);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.challengeButtons {
+  display: flex;
+  gap: var(--s-1);
+}
