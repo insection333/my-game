@@ -1,0 +1,73 @@
+// What a stopped lane offers to put itself right, besides doing again what it did (session 309, split from
+// Lanes.tsx): making the ingredient it lacks and then taking up again what it stopped on, or bringing it in
+// from the Gathering lane where no lane brings it; and whether another lane is bringing it already.
+import { midSentence, t } from '@idle-clash/content';
+import type { Feature } from '@idle-clash/features';
+import { LANE_IDS, type ActionRef, type LaneId, type State } from '@idle-clash/kernel';
+
+import type { CanStart } from './Lanes.tsx';
+const actionName = (a: { feature: string; id: string }) => t(`action.${a.feature}.${a.id}`);
+
+/** A lane out of an ingredient it can make itself, now: the copper bar a sword wanted, the ore held to smelt
+ *  it (session 147: a newcomer was sent to the bar's panel, then Smithing, then its row). */
+export function makeOf(
+  features: readonly Feature[],
+  lane: LaneId,
+  stopped: State['lanes'][LaneId]['stopped'],
+  canStart?: CanStart,
+): { label: string; action: ActionRef; then?: ActionRef } | undefined {
+  const item = stopped?.reason.code === 'outOfInputs' ? stopped.reason.detail?.item : undefined;
+  if (typeof item !== 'string' || !canStart) return undefined;
+  for (const f of features) {
+    const made = f.content.actions?.find((a) => a.gives?.[0]?.item === item);
+    const action = made && { feature: f.id, id: made.id };
+    if (action && canStart(lane, action)) {
+      // Make it, then take up again what the lane stopped on (session 309): a newcomer's forge pressed Make
+      // copper bar, smelted the night through and never went back to the sword.
+      const then = stopped?.action;
+      return then
+        ? {
+            label: t('lane.makeThen', { item: midSentence(t(`item.${item}`)), then: midSentence(actionName(then)) }),
+            action,
+            then,
+          }
+        : { label: t('lane.make', { item: midSentence(t(`item.${item}`)) }), action };
+    }
+  }
+  return undefined;
+}
+
+/** A lane out of an ingredient the Gathering lane can bring in, while no lane is bringing it (session 309): the
+ *  review's forge stood "Out of copper ore" most nights, the ore mined only in the fire's lane, which goes out
+ *  when the player leaves. */
+export function gatherOf(
+  features: readonly Feature[],
+  lane: LaneId,
+  stopped: State['lanes'][LaneId]['stopped'],
+  canStart?: CanStart,
+): { label: string; action: ActionRef } | undefined {
+  const item = stopped?.reason.code === 'outOfInputs' ? stopped.reason.detail?.item : undefined;
+  if (typeof item !== 'string' || !canStart || lane === 'gathering') return undefined;
+  for (const f of features) {
+    const made = f.content.actions?.find((a) => !a.takes?.length && a.gives?.[0]?.item === item);
+    const action = made && { feature: f.id, id: made.id };
+    if (action && canStart('gathering', action))
+      return { label: t('lane.gather', { item: midSentence(t(`item.${item}`)) }), action };
+  }
+  return undefined;
+}
+
+/** Whether a lane out of an ingredient will have it brought in: another lane is making it now, and the
+ *  engine starts the waiting lane again as it comes (session 149). */
+export function comingIn(
+  state: State,
+  features: readonly Feature[],
+  reason: { code: string; detail?: Record<string, string | number> },
+): boolean {
+  const item = reason.code === 'outOfInputs' ? reason.detail?.item : undefined;
+  return LANE_IDS.some((id) => {
+    const a = state.lanes[id].current?.action;
+    const made = a && features.find((f) => f.id === a.feature)?.content.actions?.find((x) => x.id === a.id);
+    return !!item && !!made?.gives?.some((g) => g.item === item);
+  });
+}

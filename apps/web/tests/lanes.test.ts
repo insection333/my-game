@@ -44,7 +44,8 @@ describe('laneViews', () => {
     const artisan = (st: State) =>
       laneViews(st, T0 + 60_000, FEATURES, canStart(st) as never).find((v) => v.id === 'artisan')!;
     expect(artisan(s)).toMatchObject({ halted: true, again: undefined });
-    expect(artisan(s).fix?.item).toBe('copper-ore');
+    // Session 309: the Gathering lane is offered for the ore, in place of where to get it.
+    expect(artisan(s).gather?.action).toEqual({ feature: 'mining', id: 'copper-vein' });
     const mined = { ...s, items: { ...s.items, 'copper-ore': 4 } };
     expect(artisan(mined)).toMatchObject({
       halted: true,
@@ -113,8 +114,25 @@ describe('a lane out of what it can make itself', () => {
   it('offers to make it when the engine would, in place of where to get it', () => {
     expect(view(forged(3))).toMatchObject({
       halted: true,
-      make: { label: 'Make copper bar', action: { feature: 'smithing', id: 'copper-bar' } },
+      // Session 309: and then takes up the sword again, where the forge smelted the night through.
+      make: {
+        label: 'Make copper bar, then copper sword',
+        action: { feature: 'smithing', id: 'copper-bar' },
+        then: { feature: 'smithing', id: sword.id },
+      },
       fix: undefined,
+    });
+  });
+
+  // Session 309: the review's forge stood "Out of copper ore" most nights, the ore mined only in the fire's lane,
+  // which goes out as the player leaves; where no lane brings it, the Gathering lane is offered.
+  it('offers the Gathering lane for an ore no lane brings in', () => {
+    let s: State = { ...newState(1, T0), items: { 'copper-ore': 1 } };
+    s = run(s, { type: 'start', lane: 'artisan', action: { feature: 'smithing', id: 'copper-bar' } });
+    s = engine.advance(s, at, seeded(1)).state;
+    expect(view(s)).toMatchObject({
+      halted: true,
+      gather: { label: 'Gather copper ore', action: { feature: 'mining', id: 'copper-vein' } },
     });
   });
 

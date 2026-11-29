@@ -447,3 +447,4 @@
 - Session 306: one short goal asks for a skill no lane works at, and the day's goal may be swapped once for one, each for half again the cache.
 - Session 307: a boss once beaten can be fought at a challenge level from 1 to 10, tougher and paying more, with deeds and the title the Peerless.
 - Session 308: where wounds alone hold a stronghold or the fortress back, Heal stands in its row; a stronghold's bounty is said only when worth a tenth of its fee.
+- Session 309: Make reads "Make copper bar, then copper sword" and queues the sword; a lane out of an ore no lane brings offers it in the Gathering lane.

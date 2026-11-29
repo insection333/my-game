@@ -1,11 +1,12 @@
 // The lanes as the shell shows them: full cards in the desktop panel and on the phone's Hearth,
 // chips in the phone's strip. Each lane says what it is doing, how far along, and why it stopped.
-import { formatStop, hasString, isQuietStop, midSentence, t } from '@idle-clash/content';
+import { formatStop, hasString, isQuietStop, t } from '@idle-clash/content';
 import { remedyFor, type Feature } from '@idle-clash/features';
 import { LANE_IDS, queueOf, type ActionRef, type LaneId, type State } from '@idle-clash/kernel';
 import { Button, hasIcon, ItemIcon, LaneCard } from '@idle-clash/ui';
 import { game } from '../game/store.ts';
 import { betterFor, type Better } from './better.ts';
+import { comingIn, gatherOf, makeOf } from './lane-offers.ts';
 import { navigate, withPanel } from '../router.ts';
 import s from './shell.module.css';
 
@@ -34,8 +35,12 @@ export interface LaneView {
   again?: { label: string; action: ActionRef };
   /** A running lane's better action, open and startable now, paying a fifth more XP or better (session 152). */
   better?: Better;
-  /** Out of what the lane can make itself (session 147): the action that makes it, which the engine would start. */
-  make?: { label: string; action: ActionRef };
+  /** Out of what the lane can make itself (session 147): the action that makes it, which the engine would start,
+   *  and what the lane stopped on, queued to follow it (session 309). */
+  make?: { label: string; action: ActionRef; then?: ActionRef };
+  /** Out of what a Gathering action brings, with no lane bringing it (session 309): that action, offered in the
+   *  Gathering lane, which keeps working while the player is away, where the fire's lane goes out with the fire. */
+  gather?: { label: string; action: ActionRef };
 }
 
 /** Whether the engine would start this action on this lane now (the page's own engine, tried on a copy). */
@@ -64,41 +69,6 @@ function againOf(lane: LaneId, stopped: State['lanes'][LaneId]['stopped'], canSt
   return { label: t(lane === 'combat' ? 'lane.againFight' : 'lane.again'), action: stopped.action };
 }
 
-/** A lane out of an ingredient it can make itself, now: the copper bar a sword wanted, the ore held to smelt
- *  it (session 147: a newcomer was sent to the bar's panel, then Smithing, then its row). */
-function makeOf(
-  features: readonly Feature[],
-  lane: LaneId,
-  stopped: State['lanes'][LaneId]['stopped'],
-  canStart?: CanStart,
-): LaneView['make'] {
-  const item = stopped?.reason.code === 'outOfInputs' ? stopped.reason.detail?.item : undefined;
-  if (typeof item !== 'string' || !canStart) return undefined;
-  for (const f of features) {
-    const made = f.content.actions?.find((a) => a.gives?.[0]?.item === item);
-    const action = made && { feature: f.id, id: made.id };
-    if (action && canStart(lane, action)) {
-      return { label: t('lane.make', { item: midSentence(t(`item.${item}`)) }), action };
-    }
-  }
-  return undefined;
-}
-
-/** Whether a lane out of an ingredient will have it brought in: another lane is making it now, and the
- *  engine starts the waiting lane again as it comes (session 149). */
-function comingIn(
-  state: State,
-  features: readonly Feature[],
-  reason: { code: string; detail?: Record<string, string | number> },
-): boolean {
-  const item = reason.code === 'outOfInputs' ? reason.detail?.item : undefined;
-  return LANE_IDS.some((id) => {
-    const a = state.lanes[id].current?.action;
-    const made = a && features.find((f) => f.id === a.feature)?.content.actions?.find((x) => x.id === a.id);
-    return !!item && !!made?.gives?.some((g) => g.item === item);
-  });
-}
-
 /** An action's icon: a foe's own, or what an action makes, when drawn. */
 export function iconOf(features: readonly Feature[], a: ActionRef, lane: LaneId): string | undefined {
   // A fight shows its foe, a boss too (its drop is incidental); any other action what it makes.
@@ -121,6 +91,10 @@ export function laneViews(
     const again = !run && !l.next ? againOf(id, l.stopped, canStart) : undefined;
     const fix = l.stopped ? fixFor(l.stopped.reason) : undefined;
     const make = !run && !l.next && !again && l.stopped ? makeOf(features, id, l.stopped, canStart) : undefined;
+    const gather =
+      !run && !l.next && !again && !make && l.stopped && !comingIn(state, features, l.stopped.reason)
+        ? gatherOf(features, id, l.stopped, canStart)
+        : undefined;
     // Each of the three a lane holds to come (session 240): "Next: Oak bow, then Oak arrows".
     const queue = queueOf(l);
     const note = queue.length
@@ -147,9 +121,10 @@ export function laneViews(
       chip: run ? chipDoing(run.action) : undefined,
       queued: queue.length > 0,
       halted,
-      fix: !run && !l.next && l.stopped && !((again || make) && fix?.item) ? fix : undefined,
+      fix: !run && !l.next && l.stopped && !((again || make || gather) && fix?.item) ? fix : undefined,
       again,
       make,
+      gather,
       better:
         run && !l.next && canStart && id !== 'combat'
           ? betterFor(state, now, features, id, run.action, canStart)
@@ -186,9 +161,21 @@ export function LaneList({ lanes }: { lanes: LaneView[] }) {
                 {l.make && (
                   <Button
                     variant="primary"
-                    onClick={() => game.command({ type: 'start', lane: l.id, action: l.make!.action })}
+                    onClick={() => {
+                      const make = l.make!;
+                      if (game.command({ type: 'start', lane: l.id, action: make.action }).ok && make.then)
+                        game.command({ type: 'queueNext', lane: l.id, action: make.then });
+                    }}
                   >
                     {l.make.label}
+                  </Button>
+                )}
+                {l.gather && (
+                  <Button
+                    variant="primary"
+                    onClick={() => game.command({ type: 'start', lane: 'gathering', action: l.gather!.action })}
+                  >
+                    {l.gather.label}
                   </Button>
                 )}
                 {l.again && (
