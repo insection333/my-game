@@ -61,7 +61,7 @@ async function stopSaysWhy(served: Served, problems: string[]) {
     // The chip opens the lane, which offers what puts it right: with no lane bringing the ore in, the Gathering
     // lane, which keeps working while the player is away (session 309; it offered copper ore's panel before).
     await page.getByRole('button', { name: 'Artisan: Out of copper ore' }).click();
-    await page.getByRole('button', { name: 'Gather copper ore in your Gathering lane' }).click({ timeout: 5_000 });
+    await page.getByRole('button', { name: 'Gather copper ore' }).click({ timeout: 5_000 });
     await page.locator('[data-slot="shell.lane"]').getByText('Copper vein').first().waitFor({ timeout: 5_000 });
   } catch (err) {
     problems.push(`Lane stop: the page did not say why the forge stopped, or what puts it right (${say(err)})`);

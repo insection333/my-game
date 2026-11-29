@@ -24,7 +24,7 @@ export const lanes = {
   'lane.fix.item': 'Where to get {item}',
   'lane.make': 'Make {item}',
   'lane.makeThen': 'Make {item}, then {then}',
-  'lane.gather': 'Gather {item} in your Gathering lane',
+  'lane.gather': 'Gather {item}',
   'lane.waiting': '{why}, waiting for more',
   'lane.better': '{action} pays {pct}% more XP an hour',
   'lane.betterStart': 'Start {action}',

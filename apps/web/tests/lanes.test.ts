@@ -132,7 +132,7 @@ describe('a lane out of what it can make itself', () => {
     s = engine.advance(s, at, seeded(1)).state;
     expect(view(s)).toMatchObject({
       halted: true,
-      gather: { label: 'Gather copper ore in your Gathering lane', action: { feature: 'mining', id: 'copper-vein' } },
+      gather: { label: 'Gather copper ore', action: { feature: 'mining', id: 'copper-vein' } },
     });
   });
 

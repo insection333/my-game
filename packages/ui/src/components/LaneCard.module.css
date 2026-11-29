@@ -57,6 +57,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
+  max-width: 100%;
+}
+
+/* A press wider than the card (session 309: "Make copper bar, then copper sword" on a 280 px phone) wraps its
+   words inside the card, as a row's wide button does (session 157), rather than widening the card. */
+.actions > * {
+  max-width: 100%;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.25;
+  padding-block: var(--s-1);
 }
 
 .chip {
