@@ -47,6 +47,10 @@ export const TERMS: [term: string, meaning: string][] = [
     "A castle's lasting strength from its buildings, troops and best relics; lords are matched near it",
   ],
   [
+    'Challenge',
+    'A level from 1 to 10 a boss beaten can be fought at in the lane, each opened by beating the one below: a harder fight for more gold and marks',
+  ],
+  [
     'Charter',
     'One of three lasting gains bought with war marks in the Halls: the Land (gathering), the Craft (ingredients kept) and Arms (damage), 1% a rank for five ranks',
   ],

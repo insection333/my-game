@@ -7,6 +7,7 @@ import { combat, craft, skills } from './families.ts';
 import { finds, home } from './families-home.ts';
 import { kindlingDeeds } from './families-kindling.ts';
 import { runs } from './families-runs.ts';
+import { challengeDeeds } from './families-challenge.ts';
 import { seasonDeeds, weekDeeds } from './families-seasons.ts';
 import { companionDeeds } from './families-companions.ts';
 import { deepDeeds, pedlarDeeds, realmWorkDeeds } from './families-deep.ts';
@@ -42,6 +43,8 @@ export const CATEGORIES: readonly { id: string; families: readonly string[] }[] 
       'bossFirst',
       'bossesAll',
       'boss',
+      'challenge',
+      'challengeAll',
       'trophy',
       'trophies',
       'runLength',
@@ -81,6 +84,7 @@ function make() {
       ...combat(),
       ...finds(),
       ...runs(),
+      ...challengeDeeds(),
       ...home(),
       ...steadingDeeds(),
       ...castleDeeds(),

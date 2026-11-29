@@ -27,6 +27,7 @@ Plain, warm and brief, with an old-world flavour in names rather than in instruc
 | Call to arms | Castle Clash: answered once a day for AP held in reserve; days in a row build a streak that adds to the hourly AP |
 | Castle Clash | The castle each lord raises from total level 30: an edict for the rest of the game, troops, spies and sieges |
 | Castle rating | A castle's lasting strength from its buildings, troops and best relics; lords are matched near it |
+| Challenge | A level from 1 to 10 a boss beaten can be fought at in the lane, each opened by beating the one below: a harder fight for more gold and marks |
 | Charter | One of three lasting gains bought with war marks in the Halls: the Land (gathering), the Craft (ingredients kept) and Arms (damage), 1% a rank for five ranks |
 | Cheer | One press on a friend's card for what they did this week (a climb on a ladder, a legend taken, a strike on the realm's boss), a small moment for them; three a day |
 | Collect | Close the away recap: everything in it is already in your Storehouse |

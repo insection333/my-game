@@ -18,6 +18,7 @@ import { steadingMarksPct } from '../shared/steading.ts';
 import { seasonMarksPct } from '../shared/season.ts';
 import { REALM_RULES } from './realm.ts';
 import { unfit as unfitNow } from './fit.ts';
+import { asSet, bestChallenge, challenged, challengeOf } from '../shared/expeditions/challenge.ts';
 
 const unfit = (ctx: ActionContext, foe: Foe, gives: string[]): StopReason | null =>
   unfitNow(ctx.state, ctx.at, foe, gives);
@@ -129,12 +130,19 @@ function bossRules(boss: Boss): ActionRules {
       if (restedToday(ctx.state, boss, ctx.at)) return { code: 'bossRested' };
       return unfit(ctx, boss, [boss.drop]);
     },
-    duration: (ctx) => (playBoss(ctx, boss, [])?.seconds ?? 3) * 1000,
+    // At the challenge level the player set (session 307).
+    duration: (ctx) => (playBoss(ctx, asSet(ctx.state, boss), [])?.seconds ?? 3) * 1000,
     complete: (ctx) => {
       const before = expeditionsOf(ctx.state).wins;
-      const fought = fightBoss(ctx, boss, []);
+      const level = challengeOf(ctx.state, boss.id);
+      const record = level > bestChallenge(ctx.state, boss.id);
+      const fought = fightBoss(ctx, challenged(boss, level), []);
       const e = expeditionsOf(ctx.state);
-      setExpeditions(ctx.state, spendBoss(ctx.state, e, boss.id, ctx.at));
+      const spent = spendBoss(ctx.state, e, boss.id, ctx.at);
+      setExpeditions(
+        ctx.state,
+        fought.won && record ? { ...spent, challenged: { ...spent.challenged, [boss.id]: level } } : spent,
+      );
       // How it ended, said (session 72): a day's win paid and said nothing.
       ctx.emit({
         type: 'bossFought',
@@ -145,6 +153,7 @@ function bossRules(boss: Boss): ActionRules {
         drop: fought.won ? boss.drop : null,
         marks: fought.marks,
         first: fought.won && !Object.hasOwn(before, boss.id),
+        ...(level ? { challenge: level, record: fought.won && record } : {}),
       });
     },
   };

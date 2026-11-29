@@ -27,6 +27,7 @@ import { unfit } from './fit.ts';
 import { bossOfRun, nextRoute, type Hours } from './route.ts';
 import { stageCount } from './stage.ts';
 import { twistText } from './words.ts';
+import { asSet, bestChallenge, CHALLENGE, challengeOf, challengeTop } from '../shared/expeditions/challenge.ts';
 
 export interface StageChip {
   foe: string;
@@ -210,6 +211,9 @@ export interface BossRow {
   banked: string | null;
   /** The fights waiting today, banked ones among them. */
   fights: number;
+  /** Its challenge (session 307), once it has been beaten: the level set, the best beaten, what the level
+   *  does, and the levels a press would set (null where none). */
+  challenge: { level: string; note: string; down: number | null; up: number | null } | null;
 }
 
 /** The style that beats each style. */
@@ -231,9 +235,11 @@ export function bossRows(state: State, now: number): BossRow[] {
     const locked = hp < b.hitpoints;
     const fights = locked ? 0 : bossFights(state, b.id, now);
     const rested = !locked && fights === 0;
-    const o = locked ? null : oddsFor(state, b);
+    // At the challenge level set (session 307), as the lane will fight it.
+    const set = asSet(state, b);
+    const o = locked ? null : oddsFor(state, set);
     // What the lane's own check refuses besides (session 268: no room for the boss's drop said nothing).
-    const held = locked || rested || !o ? null : unfit(state, now, b, [b.drop]);
+    const held = locked || rested || !o ? null : unfit(state, now, set, [b.drop]);
     const wins = Object.hasOwn(e.wins, b.id) ? e.wins[b.id] : 0;
     return {
       id: b.id,
@@ -257,6 +263,32 @@ export function bossRows(state: State, now: number): BossRow[] {
       trait: traitWords(b),
       banked: !locked && fights > 1 ? t('boss.banked', { count: fmt.int(fights) }) : null,
       fights,
+      challenge: challengeRow(state, b.id),
     };
   });
+}
+
+/** A boss's challenge on its row (session 307): "Challenge 3 of 10 (best 4)", what the level does, and the
+ *  levels a press of Lower or Raise would set. Null until the boss has been beaten. */
+function challengeRow(state: State, id: string): BossRow['challenge'] {
+  const top = challengeTop(state, id);
+  if (!top) return null;
+  const level = challengeOf(state, id);
+  const best = bestChallenge(state, id);
+  return {
+    level:
+      level === 0
+        ? t('boss.challenge.none')
+        : t('boss.challenge.level', { level: fmt.int(level), max: fmt.int(CHALLENGE.MAX) }),
+    note:
+      (level > 0
+        ? t('boss.challenge.does', {
+            hp: fmt.int(Math.round(CHALLENGE.HP * level * 100)),
+            hit: fmt.int(Math.round(CHALLENGE.HIT * level * 100)),
+            pay: fmt.int(Math.round(CHALLENGE.PAY * level * 100)),
+          })
+        : t('boss.challenge.invite')) + (best > 0 ? ` ${t('boss.challenge.best', { best: fmt.int(best) })}` : ''),
+    down: level > 0 ? level - 1 : null,
+    up: level < top ? level + 1 : null,
+  };
 }

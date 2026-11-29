@@ -68,6 +68,7 @@ function everything(): State {
       run: null,
       bossDay: {},
       wins: Object.fromEntries(BOSSES.map((b) => [b.id, 250])),
+      challenged: Object.fromEntries(BOSSES.map((b) => [b.id, 10])),
       runs: { '1': 100, '2': 80, '4': 50, '8': 20 },
       twists: TWISTS.map((x) => x.id),
       // Half a year of the realm's boss falling with their strike (session 174).

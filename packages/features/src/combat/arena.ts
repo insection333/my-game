@@ -18,6 +18,7 @@ import { realmFoe } from '../shared/realm.ts';
 import { roundOn } from '../shared/expeditions/round.ts';
 import { fight, maxHealth, type Fought, type Swing } from '../shared/combat/fight.ts';
 import { fighterOf, healthAt, mealsOf } from '../shared/combat/state.ts';
+import { asSet } from '../shared/expeditions/challenge.ts';
 
 /** A swing and the moment the page shows it. */
 export type Shown = Swing & { at: number };
@@ -67,7 +68,9 @@ export function arenaOf(state: State): Arena | null {
       : run.action.id;
   // The realm's boss of the week (session 174) is played out as a boss is, at the player's measure.
   const realm = run.action.feature === 'expeditions' && id === 'realm' ? realmFoe(state, run.startedAt) : null;
-  const boss = realm ?? (run.action.feature === 'expeditions' ? BOSSES.find((b) => b.id === id) : undefined);
+  const daily = run.action.feature === 'expeditions' ? BOSSES.find((b) => b.id === id) : undefined;
+  // At the challenge level set (session 307), as the lane fights it.
+  const boss = realm ?? (daily && asSet(state, daily));
   if (run.action.feature !== 'combat' && !boss) return null;
   const base = boss ?? foeById(run.action.id);
   if (!base) return null;

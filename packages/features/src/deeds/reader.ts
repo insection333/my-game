@@ -137,6 +137,11 @@ export class Reader {
   favour = () => favourOf(this.state);
   /** The realm's works finished with this player's part (session 218), as the server last said. */
   realmWorks = () => realmWorkOf(this.state)?.finished ?? 0;
+  /** The highest challenge level each boss is beaten at (session 307). */
+  bossChallenge = (boss: string) => {
+    const c = this.exp().challenged;
+    return c && Object.hasOwn(c, boss) ? c[boss] : 0;
+  };
   bossWins = (boss: string) => (Object.hasOwn(this.exp().wins, boss) ? this.exp().wins[boss] : 0);
   /** Runs of a length brought home with the boss beaten. */
   runsOf = (hours: number) => {
