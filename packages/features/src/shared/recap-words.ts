@@ -108,8 +108,9 @@ export function noticeLine(e: GameEvent): (RecapLine & { at: number }) | null {
 function lineOf(e: GameEvent): (RecapLine & { at: number }) | null {
   switch (e.type) {
     case 'find': {
-      // The tray leaves out Uncommon finds the log already holds: they come by the dozen.
-      if (e.rarity === 'uncommon' && !e.first) return null;
+      // The tray leaves out finds the log already holds, Uncommon and Rare alike (session 304): they come by
+      // the dozen and the recap counts them; a first find and a Legendary stay.
+      if (e.rarity !== 'legendary' && !e.first) return null;
       const text = t('moment.find', { rarity: t(`rarity.${e.rarity}`), item: t(`item.${e.item}`) });
       const kind: RecapKind =
         e.rarity === 'legendary' ? 'legendary' : e.first ? 'newFind' : e.rarity === 'rare' ? 'rare' : 'uncommon';

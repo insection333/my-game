@@ -96,7 +96,9 @@ function sizeOf(e: GameEvent): MomentSize {
   if (e.type === 'relicRaised') return relicRaisedWords(e.relic, e.rank)?.top ? 'banner' : 'toast';
   if (e.type === 'gearTempered') return temperedWords(e.item, e.step).top ? 'banner' : 'toast';
   if (e.type === 'realmGiven' || e.type === 'realmWorkStage') return realmWorkSaid(e).size;
-  if (e.type === 'masteryStep' || (e.type === 'find' && e.rarity === 'rare')) return 'banner';
+  // A Rare find new to the log is a banner; one it already holds a toast (session 304: they come every few
+  // minutes across the lanes, and a banner each time made a find read as noise).
+  if (e.type === 'masteryStep' || (e.type === 'find' && e.rarity === 'rare' && e.first)) return 'banner';
   if (e.type === 'rankUp') return e.band === 1 ? 'centre' : e.band <= 10 ? 'banner' : 'toast';
   if (e.type === 'seasonOpened') return 'banner';
   if (castleEngine.isCastleEvent(e)) return castleEngine.castleMoment(e).size;

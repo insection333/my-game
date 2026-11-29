@@ -149,6 +149,7 @@ export const progress: Record<string, string> = {
   'recap.newFinds': 'First {rarity} finds: {items}',
   'recap.uncommon': '{count} Uncommon finds',
   'recap.uncommonOne': 'An Uncommon find',
+  'recap.rareFinds': '{count} Rare finds',
   'recap.uncommonNamed': '{count}: {items}',
   'recap.times': '{what} ×{count}',
   'recap.more': 'And {count} more',
