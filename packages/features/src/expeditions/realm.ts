@@ -33,6 +33,7 @@ import { traitWords } from './views.ts';
 import { noRoom } from '../shared/storehouse.ts';
 import { unfit } from './fit.ts';
 import { realmFights, spendRealm } from '../shared/expeditions/bank.ts';
+import { isOpen, openingLevel } from '../shared/openings.ts';
 
 const NONE = { day: null, claimed: null, fallen: 0 };
 /** Whether a week's share is taken: it, or a later week's, was the last claimed (weeks are dates, so they
@@ -56,6 +57,8 @@ export const REALM_RULES: ActionRules = {
   lane: 'combat',
   seeded: true,
   check: (ctx) => {
+    // The realm's boss is fought from total level 100 (session 305).
+    if (!isOpen(ctx.state, 'realm')) return { code: 'needsTotal', detail: { level: openingLevel('realm') } };
     const foe = realmFoe(ctx.state, ctx.at);
     const p = foe && fighterOf(ctx.state, foe);
     if (!foe || !p) return { code: 'noWeapon' };
@@ -149,7 +152,7 @@ function markWords(foe: Foe, boss: Boss): string {
 /** The realm's boss on the Combat page; null until the server has told the save of the realm's week. */
 export function realmView(state: State, now: number): RealmView | null {
   const r = realmOf(state);
-  if (!r) return null;
+  if (!r || !isOpen(state, 'realm')) return null;
   const boss = realmBossIn(r.week);
   const foe = realmFoe(state, now);
   const o = foe ? oddsFor(state, foe) : null;

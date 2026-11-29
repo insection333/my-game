@@ -9,6 +9,7 @@ import { FOES, HITPOINTS, type Foe } from './combat/data.ts';
 import { doneCount } from './given.ts';
 import { partReader } from './part.ts';
 import { skillLevel } from './skill.ts';
+import { isOpen } from './openings.ts';
 
 const Key = z.string().max(64);
 const Count = z.number().int().nonnegative();
@@ -96,6 +97,8 @@ export const elitesOpen = (state: State): boolean =>
 /** The day's three bounties, drawn from the foes open to the player that `fair` says they fare well against,
  *  each about an hour of fights (`secondsPerFight`); the top region's foes elite half the time once open. */
 export function offersFor(state: State, now: number, fair: (foe: Foe) => { secondsPerFight: number } | null): Bounty[] {
+  // Bounties are posted from total level 80 (session 305).
+  if (!isOpen(state, 'bounties')) return [];
   const hp = skillLevel(state, HITPOINTS);
   const pool = FOES.filter((f) => f.hitpoints <= hp).flatMap((f) => {
     const o = fair(f);

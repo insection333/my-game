@@ -45,6 +45,7 @@ export { weekEnds } from './shared/week-time.ts';
 export { allSkills, totalLevel } from './shared/standing.ts';
 export { remedyFor, type Remedy } from './shared/remedy.ts';
 export { seasonOpenedWords, seasonPill, seasonView, type SeasonView } from './shared/season-view.ts';
+export { isOpen, openedWords, OPENINGS } from './shared/openings.ts';
 export { seasonAt, TWISTS } from './shared/season.ts';
 export { REALM_WORK, realmWorkIn, type RealmWorkMirror } from './shared/realm-work.ts';
 export { realmWorkName, realmWorkWords } from './shared/realm-work-words.ts';

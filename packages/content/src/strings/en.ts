@@ -166,6 +166,7 @@ export const en: Record<string, string> = {
   'stop.stoppedByPlayer': 'Stopped',
   'stop.mended': 'Stopped while your save was mended',
   'stop.levelTooLow': 'Needs level {level}',
+  'stop.needsTotal': 'Needs total level {level}',
   'stop.skillInOtherLane': 'Already working in your other Gathering lane',
   'stop.outOfInputs': 'Out of {item}',
   'stop.needsKey': 'Needs the {item}',

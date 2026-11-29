@@ -125,6 +125,9 @@ export interface EventMap {
   /** A season seen for the first time (session 166): its number, its twist, and the goals done in the season
    *  before it (0 when none). Said once, on the player's first visit in it. */
   seasonOpened: { number: number; twist: string; pair?: string; last: number };
+  /** A system opened by the player's total level (session 305): the pedlar, bounties, the realm's boss, the
+   *  week's contract. Said once. */
+  opened: { what: string };
   /** A lane stopped; the reason says why, so the page can say what to do. */
   laneStopped: { lane: LaneId; action: ActionRef | null; reason: StopReason };
   /** A command was refused: what was asked, and why not, so the page can say so. */
@@ -167,6 +170,7 @@ export const NOTABLE_EVENTS: readonly (keyof EventMap)[] = [
   'castleOrders',
   'rankUp',
   'seasonOpened',
+  'opened',
   'realmFought',
   'realmFell',
   'realmShare',
