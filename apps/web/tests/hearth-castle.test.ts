@@ -39,4 +39,17 @@ describe("a castle's level-up on the Hearth", () => {
     expect(note?.text).toMatch(/^Level up .+ for \d/);
     expect(castleNote(lord(10), T0)).toBeNull();
   });
+
+  it('says nothing once the castle is past its young days, its purse full or not', () => {
+    const c = E.syncCastle(E.newCastle('a', T0 - 86_400_000), T0).castle;
+    const levels = Object.fromEntries(Object.keys(c.levels).map((k) => [k, 8])) as E.Castle['levels'];
+    const grown = { ...c, levels, lastCtaDateUtc: new Date(T0).toISOString().slice(0, 10) };
+    const s = at(40);
+    const rich = {
+      ...s,
+      items: { ...s.items, gold: 1e12 },
+      features: { ...s.features, castle: E.mirrorFor(grown, 40, T0) },
+    };
+    expect(castleNote(rich, T0)).toBeNull();
+  });
 });

@@ -2,13 +2,13 @@
 // reward. Wearing the sword is done once a weapon is worn; the first fight's bread is given when the
 // step before it is claimed. Goals read shared state (completions, items, the gear worn) through the
 // kernel and shared helpers, never the features they name.
-import { fmt, levelFor, midSentence, t, TIER_LEVELS } from '@idle-clash/content';
+import { fmt, levelFor, t, TIER_LEVELS } from '@idle-clash/content';
 import { actionKey, countOf, give, xpOf, type State } from '@idle-clash/kernel';
 import { itemOf } from '../shared/catalog.ts';
 import { combatOf } from '../shared/combat/state.ts';
 import { FIRST_STEPS, type FirstStep } from './content.ts';
 import { goalsOf } from './state.ts';
-import { inLane, startCommand, workingIn, type GoalRow } from './view.ts';
+import { cannotStart, inLane, startCommand, workingIn, type GoalRow } from './view.ts';
 
 export const completionsOf = (state: State, step: FirstStep): number => {
   const key = actionKey(step.start.action);
@@ -64,8 +64,10 @@ function todo(state: State, now: number, step: FirstStep): Pick<GoalRow, 'button
       button: null,
       note: t('goals.needs', { skill: t(`skill.${step.needs.skill}`), level: fmt.int(step.needs.level) }),
     };
-  if (step.takes && countOf(state, step.takes) < 1)
-    return { button: null, note: t('goals.needsItem', { item: midSentence(t(`item.${step.takes}`)) }) };
+  // What its recipe takes, as many as one go takes, and room for what it makes (session 315: one copper bar of the
+  // sword's three was enough, and a full Storehouse refused the press).
+  const why = step.start.kind === 'combat' ? null : cannotStart(state, step.start.action);
+  if (why) return { button: null, note: why };
   if (step.start.kind === 'combat' && combatOf(state).worn.weapon === undefined)
     return { button: null, note: t('stop.noWeapon') };
   return {

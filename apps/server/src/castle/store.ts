@@ -9,6 +9,23 @@ import { toCastle, toRow } from './rows.ts';
 
 type Castle = castleEngine.Castle;
 
+/** A castle's row by its lord, prepared once for each database (session 315: the query was built afresh at
+ *  every read, the most frequent of Castle Clash's, and drizzle's building was a tenth of the server's time
+ *  under the load test). */
+const byLord = new WeakMap<object, { get: (p: { id: string }) => typeof playerBastions.$inferSelect | undefined }>();
+function readOne(db: Pick<Ctx, 'db'>['db']) {
+  let q = byLord.get(db);
+  if (!q) {
+    q = db
+      .select()
+      .from(playerBastions)
+      .where(eq(playerBastions.userId, sql.placeholder('id')))
+      .prepare();
+    byLord.set(db, q);
+  }
+  return q;
+}
+
 /** Reports kept per castle (the plan's ring buffer). */
 export const LOGS_KEPT = 20;
 
@@ -26,7 +43,7 @@ export class CastleStore {
   }
 
   read(userId: string): Castle | null {
-    const row = this.ctx.db.select().from(playerBastions).where(eq(playerBastions.userId, userId)).get();
+    const row = readOne(this.ctx.db).get({ id: userId });
     return row ? toCastle(row) : null;
   }
 

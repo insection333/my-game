@@ -3,7 +3,7 @@
 // besiege, an order it could not keep, and so never the three together.
 import { XP_TABLE } from '@idle-clash/content';
 import { allSkills, castleEngine as E } from '@idle-clash/features';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CastleStore } from '../src/castle/store.ts';
 import { post, server, signUp, type TestServer } from './helpers.ts';
 
@@ -54,5 +54,28 @@ describe("a day's orders and the lords in reach", () => {
     // Two orders a day are drawn from five by the lord's (random) id, so twelve days missed "lord" now and then
     // (it failed on GitHub in session 244); over thirty the chance of a miss is about 2 in 10 million.
     expect(await kindsOver(me.cookie, 30)).toContain('lord');
+  });
+});
+
+// Session 315: whether a lord stands in reach was asked again at every read of the castle on a day its orders were
+// not yet drawn (a read draws them but does not keep them; a press does), and the page reads its castle every
+// minute while seen: each read looked up and parsed every castle near the lord's rating. The load test's profile
+// put a twentieth of the server's time there. It is asked once a day a lord.
+describe('the lords in reach, asked once a day', () => {
+  it('reads the castles near a lord once, however often the castle is read that day', async () => {
+    s = await server();
+    const me = await lord('Watcher');
+    for (const n of ['Near1', 'Near2', 'Near3']) await lord(n);
+    const near = vi.spyOn(CastleStore.prototype, 'lordsNear');
+    const read = async () => s.app.inject({ method: 'GET', url: '/api/castle', headers: { cookie: me.cookie } });
+    await read();
+    const once = near.mock.calls.length;
+    for (let i = 0; i < 5; i++) await read();
+    expect(near.mock.calls.length).toBe(once);
+    // A new day asks again.
+    s.clock.now += DAY;
+    await read();
+    expect(near.mock.calls.length).toBeGreaterThan(once);
+    near.mockRestore();
   });
 });

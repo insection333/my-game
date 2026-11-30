@@ -95,11 +95,14 @@ export function yearChecks(check: Check, lines: string[]): { steady: Year; light
   const gold = [30, 90, 180, 365].map((n) => `day ${n} ${((steady.days[n - 1]?.gold ?? 0) / 1e6).toFixed(0)}M`);
   lines.push(`\nThe steady player's gold: ${gold.join(', ')}`);
   // Gold piles no longer (the plan of 26 November, D1): 13M held at a year before the steading's later stages,
-  // the castle's materials and the realm's work; 3.2 to 3.7M at seeds 11 to 13 (session 256).
-  const atYear = steady.days[364]?.gold ?? Infinity;
+  // the castle's materials and the realm's work; 3.2 to 3.7M at seeds 11 to 13 (session 256). Held over the
+  // year's last month, not on its last day (session 315: gold rises and falls in steps as works and levels are
+  // bought, so the last day read 2.0M, 8.6M and 6.7M at seeds 11 to 13, by where a raising fell).
+  const lastMonth = steady.days.slice(335, 365).map((d) => d.gold);
+  const atYear = lastMonth.length ? lastMonth.reduce((a, b) => a + b, 0) / lastMonth.length : Infinity;
   check(
     atYear < GOLD_AT_A_YEAR,
-    `The steady player holds ${(atYear / 1e6).toFixed(1)}M gold at a year (under ${GOLD_AT_A_YEAR / 1e6}M)`,
+    `The steady player holds ${(atYear / 1e6).toFixed(1)}M gold over the year's last month, on average (under ${GOLD_AT_A_YEAR / 1e6}M; ${((steady.days[364]?.gold ?? 0) / 1e6).toFixed(1)}M on its last day)`,
   );
   // A completionist's daily round (the plan of 26 November, D8): about 25 presses before, the castle's war its own.
   const round = pressRound();

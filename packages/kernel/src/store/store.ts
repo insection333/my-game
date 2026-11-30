@@ -1,7 +1,7 @@
 // Saves in SQLite (one file, write-ahead mode) through Drizzle. Every read mends a damaged save and
 // keeps the damaged original; every write is checked against the schema and the revision it read.
 import Database from 'better-sqlite3';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { fileURLToPath } from 'node:url';
@@ -44,9 +44,19 @@ function keepStatements(sqlite: Database.Database): void {
   }) as typeof sqlite.prepare;
 }
 
+/** A save's row by its player, the query built once (session 315: built afresh at every read, the most frequent
+ *  of all; drizzle's building of queries took about a tenth of the server's time under the load test). */
+const prepareRead = (db: BetterSQLite3Database) =>
+  db
+    .select()
+    .from(saves)
+    .where(eq(saves.playerId, sql.placeholder('id')))
+    .prepare();
+
 export class SqliteStore implements SaveStore {
   readonly sqlite: Database.Database;
   readonly db: BetterSQLite3Database;
+  private readonly byPlayer: ReturnType<typeof prepareRead>;
 
   constructor(path: string) {
     this.sqlite = new Database(path);
@@ -56,6 +66,7 @@ export class SqliteStore implements SaveStore {
     keepStatements(this.sqlite);
     this.db = drizzle(this.sqlite);
     migrate(this.db, { migrationsFolder: MIGRATIONS });
+    this.byPlayer = prepareRead(this.db);
   }
 
   create(player: string, state: State, now: number): void {
@@ -68,7 +79,7 @@ export class SqliteStore implements SaveStore {
 
   read(player: string, now: number): ReadSave | null {
     return this.sqlite.transaction((): ReadSave | null => {
-      const row = this.db.select().from(saves).where(eq(saves.playerId, player)).get();
+      const row = this.byPlayer.get({ id: player });
       if (!row) return null;
       let raw: unknown;
       try {

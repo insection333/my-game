@@ -1,8 +1,9 @@
 // How a goal reads on the Hearth: one row each, with its progress, its reward and one button (start
 // its action, run a feature's route, or claim it). Shared by First steps and the ladder after them.
-import { t } from '@idle-clash/content';
+import { midSentence, t } from '@idle-clash/content';
 import {
   actionKey,
+  countOf,
   LANE_IDS,
   laneFor,
   type ActionRef,
@@ -12,6 +13,8 @@ import {
   type State,
 } from '@idle-clash/kernel';
 import type { Json } from '../define.ts';
+import { skillActions } from '../shared/catalog.ts';
+import { noRoom } from '../shared/storehouse.ts';
 
 export interface GoalRow {
   id: string;
@@ -75,3 +78,39 @@ export const startCommand = (state: State, now: number, action: ActionRef, kind:
   lane: laneFor(state, now, action, kind),
   action,
 });
+
+/** What a goal's work lacks for one go, if anything: an ingredient short of its count, or the key a standing
+ *  stone keeps (session 315: a goal's Start was offered, and refused, with one copper bar of the sword's three, a
+ *  cook's fish run out, or a stone's key not held). A fight takes nothing. */
+export function lacking(state: State, action: ActionRef): string | null {
+  const a = actionOf(action);
+  if (!a) return null;
+  const short =
+    (a.takes ?? []).find((g) => countOf(state, g.item) < g.count) ?? a.needs?.find((n) => countOf(state, n.item) === 0);
+  return short?.item ?? null;
+}
+
+const actionOf = (action: ActionRef) =>
+  skillActions()
+    .filter((k) => k.feature === action.feature)
+    .flatMap((k) => k.actions)
+    .find((x) => x.id === action.id);
+
+/** "Needs silver eel", for a goal's work that lacks it. */
+export const needsWords = (item: string) => t('goals.needsItem', { item: midSentence(t(`item.${item}`)) });
+
+/** What a goal's row says in place of Start when its work cannot begin (session 315): what it lacks, or a full
+ *  Storehouse with no room for what it makes (the engine's own check); null when Start would begin it. */
+export function cannotStart(state: State, action: ActionRef): string | null {
+  const short = lacking(state, action);
+  if (short) return needsWords(short);
+  const a = actionOf(action);
+  return a &&
+    noRoom(
+      state,
+      (a.gives ?? []).map((g) => g.item),
+      a.takes ?? [],
+    )
+    ? t('goals.noRoom')
+    : null;
+}
