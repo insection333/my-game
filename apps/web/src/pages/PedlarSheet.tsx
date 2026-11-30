@@ -15,7 +15,12 @@ export function PedlarSheet({ onClose }: { onClose: () => void }) {
   const v = view?.data;
   return (
     <Sheet title={t('pedlar.title')} closeLabel={t('shell.close')} onClose={onClose} slot="hearth.pedlar">
-      {v && (
+      {v?.closed && (
+        <div className={s.sheet}>
+          <p className={s.now}>{v.closed}</p>
+        </div>
+      )}
+      {v && !v.closed && (
         <div className={s.sheet}>
           <p className={s.now}>{t('pedlar.note')}</p>
           <p className={s.held}>

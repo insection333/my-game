@@ -7,6 +7,8 @@ import { pedlarOf } from '../shared/pedlar.ts';
 import { dayOf, handedToday, payFor } from './rules.ts';
 import { lotsOf, type LotKind } from '../shared/pedlar-lots.ts';
 import { isLocked } from '../shared/storehouse.ts';
+import { isOpen, openingLevel } from '../shared/openings.ts';
+import { totalLevel } from '../shared/standing.ts';
 
 export const PEDLAR_HREF = '/?panel=pedlar';
 
@@ -30,6 +32,8 @@ export interface PedlarView {
   turns: string;
   /** "Hand in all 3", offered while two lots or more are ready (session 256). */
   all: string | null;
+  /** Before he comes (session 314): "The pedlar comes at total level 60: 12 levels away." */
+  closed: string | null;
 }
 
 const lotName = (item: string, count: number) => t('pedlar.lot', { item: t(`item.${item}`), count: fmt.int(count) });
@@ -43,7 +47,19 @@ export function pedlarView(state: State, now: number): PedlarView {
     favour: t('pedlar.favour', { count: fmt.int(pedlarOf(state).favour) }),
     turns: t('pedlar.turns', { when: dayTurns(now) }),
     all: ready > 1 ? t('pedlar.handInAll', { count: fmt.int(ready) }) : null,
+    closed: closedWords(state),
   };
+}
+
+/** Before total level 60 the pedlar has not come (session 305), so his sheet says when he does (session 314: it
+ *  said he wanted nothing you had yet, and when his wants change). */
+function closedWords(state: State): string | null {
+  if (isOpen(state, 'pedlar')) return null;
+  const level = openingLevel('pedlar');
+  const away = level - totalLevel(state);
+  return away === 1
+    ? t('pedlar.closedOne', { level: fmt.int(level) })
+    : t('pedlar.closed', { level: fmt.int(level), away: fmt.int(away) });
 }
 
 function lotRows(state: State, now: number, handed: readonly string[]): LotRow[] {

@@ -111,6 +111,8 @@ export const expeditions = {
   'boss.challenge.best': 'Best beaten: {best}.',
   'boss.challenge.lower': 'Lower',
   'boss.challenge.raise': 'Raise',
+  'boss.challenge.lowerLabel': 'Lower the challenge of {boss}',
+  'boss.challenge.raiseLabel': 'Raise the challenge of {boss}',
   'stop.realmRested': 'Already fought today',
   // The day's bosses (session 239).
   'action.expeditions.bosses': "The day's bosses",

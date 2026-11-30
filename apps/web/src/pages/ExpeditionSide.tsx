@@ -109,7 +109,9 @@ function Boss({ boss, round }: { boss: BossRow; round: RoundView | null }) {
       }
       foot={
         // Its challenge (session 307), once beaten: Lower and Raise, closed while the lane fights it.
-        boss.challenge && <Challenge boss={boss.id} c={boss.challenge} busy={fighting || turn === 'waiting'} />
+        boss.challenge && (
+          <Challenge boss={boss.id} name={boss.name} c={boss.challenge} busy={fighting || turn === 'waiting'} />
+        )
       }
       actions={
         boss.ready &&
@@ -130,7 +132,17 @@ function Boss({ boss, round }: { boss: BossRow; round: RoundView | null }) {
   );
 }
 
-function Challenge({ boss, c, busy }: { boss: string; c: NonNullable<BossRow['challenge']>; busy: boolean }) {
+export function Challenge({
+  boss,
+  name,
+  c,
+  busy,
+}: {
+  boss: string;
+  name: string;
+  c: NonNullable<BossRow['challenge']>;
+  busy: boolean;
+}) {
   const set = (level: number) => game.act('expeditions', 'challenge', { boss, level });
   return (
     <span className={s.challenge} data-challenge>
@@ -138,10 +150,20 @@ function Challenge({ boss, c, busy }: { boss: string; c: NonNullable<BossRow['ch
         <strong>{c.level}</strong> {c.note}
       </span>
       <span className={s.challengeButtons}>
-        <Button variant="quiet" disabled={busy || c.down === null} onClick={() => c.down !== null && set(c.down)}>
+        <Button
+          variant="quiet"
+          aria-label={t('boss.challenge.lowerLabel', { boss: name })}
+          disabled={busy || c.down === null}
+          onClick={() => c.down !== null && set(c.down)}
+        >
           {t('boss.challenge.lower')}
         </Button>
-        <Button variant="quiet" disabled={busy || c.up === null} onClick={() => c.up !== null && set(c.up)}>
+        <Button
+          variant="quiet"
+          aria-label={t('boss.challenge.raiseLabel', { boss: name })}
+          disabled={busy || c.up === null}
+          onClick={() => c.up !== null && set(c.up)}
+        >
           {t('boss.challenge.raise')}
         </Button>
       </span>
