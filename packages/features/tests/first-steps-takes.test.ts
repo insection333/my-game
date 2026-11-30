@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_STEPS } from '../src/goals/content.ts';
 import { firstStepRows } from '../src/goals/first-steps.ts';
 import { RECIPES } from '../src/smithing/content.ts';
+// The catalog the steps read their recipes from (session 315).
+import '../src/index.ts';
 
 const T0 = Date.UTC(2026, 10, 15, 9);
 const row = (s: State, id: string) => firstStepRows(s, T0).find((r) => r.id === id)!;

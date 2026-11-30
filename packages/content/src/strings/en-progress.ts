@@ -113,6 +113,7 @@ export const progress: Record<string, string> = {
   'goal.defeat-a-hollow-rat': 'Defeat a hollow rat',
   'goal.defeat-a-hollow-rat.start': 'Fight',
   'goals.needs': 'Needs {skill} level {level}',
+  'goals.noRoom': 'No room in the Storehouse for what it makes',
   'goals.needsItem': 'Needs {item}',
   'help.goals.title': 'Goals',
   'help.goals.body':

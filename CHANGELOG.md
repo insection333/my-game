@@ -453,3 +453,4 @@
 - Session 312: Your odds know a foe by all of it, so the realm's boss under another season's mark is played afresh; a legend's chamber held back by the lord's wounds alone names them and offers Heal.
 - Session 313: the Hearth names a castle level-up the lord can pay now, as the fun plan promised.
 - Session 314: the pedlar's sheet before he comes says when he does; a boss's Lower and Raise and both kinds of Swap name what they change for a screen reader.
+- Session 315: a full audit (docs/AUDIT.md): the server's hot reads cut (27% to 22% of a core under load), a goal's Start names what its work lacks or a full Storehouse, the castle's level-up row kept to a young castle, gold at a year averaged over its last month.

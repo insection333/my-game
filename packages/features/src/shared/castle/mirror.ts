@@ -4,7 +4,7 @@
 // here. `until` is when upkeep would take the treasury under its requirement (at the fullest rate), so an
 // edict never outlives its gold while its lord is away.
 import type { State } from '@idle-clash/kernel';
-import { BUILDINGS, CHARTER_PCT, ECONOMY, EDICTS, UNITS } from '@idle-clash/content';
+import { BUILDINGS, CHARTER_PCT, ECONOMY, EDICTS, EVOLUTION_LEVELS, UNITS } from '@idle-clash/content';
 import { z } from 'zod';
 import type { Castle } from './castle.ts';
 import { avgLevel, edictBonusPct, levelCost, requiredTreasury } from './economy.ts';
@@ -140,7 +140,10 @@ export function edictPct(state: State, at: number, lifts: 'xp' | 'finds' | 'figh
 export function mirrorFor(c: Castle, totalLevel: number, now: number): CastleMirror {
   // Held to the mirror's own bound (session 259: the castle's growth lifts it, and a mirror past 50 would not read).
   const pct = Math.min(50, edictBonusPct(c, totalLevel));
-  const up = cheapestLevelUp(c, now);
+  // While the castle is young (below its troops' second evolution, about the first two months): a hands-off lord
+  // learns that gold grows it; a lord past it has learnt, and the row would stand in Next up for good beside a
+  // purse of millions (session 315).
+  const up = avgLevel(c) < EVOLUTION_LEVELS[1] ? cheapestLevelUp(c, now) : null;
   const standing = { ...standingOf(c), ...(up ? { levelUp: up } : {}) };
   // The charters cross over whether an edict is paid or not (session 249).
   const charters = Object.values(c.charters).some((n) => n > 0) ? { ...c.charters } : undefined;
