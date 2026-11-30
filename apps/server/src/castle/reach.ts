@@ -16,9 +16,22 @@ export function lordsInReachOf(castles: CastleStore, playerId: string, c: E.Cast
   return E.lordsInReach(c.rating, open, (l) => !l.shielded);
 }
 
+/** What was found of each lord today: whether one stands in reach, kept for the day (session 315: a read of the
+ *  castle draws the day's orders but does not keep them, a press does, and the page reads its castle every
+ *  minute while seen, so each read looked up and parsed every castle near the lord's rating, a twentieth of the
+ *  server's time under the load test). The first read of the day decides, as the orders it draws would. */
+let asked = { day: '', within: new Map<string, boolean>() };
+
 /** Whether a lord stands in reach today, for a day's orders not yet drawn (session 169: a castle open to
  *  lords with none in reach was ordered to besiege one); undefined once today's are drawn. */
 export function lordsWithin(castles: CastleStore, playerId: string, c: E.Castle, now: number): boolean | undefined {
-  if (c.orders?.day === new Date(now).toISOString().slice(0, 10) || !E.lordsOpen(c, now)) return undefined;
-  return lordsInReachOf(castles, playerId, c, now).lords.length > 0;
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (c.orders?.day === day || !E.lordsOpen(c, now)) return undefined;
+  if (asked.day !== day) asked = { day, within: new Map() };
+  let within = asked.within.get(playerId);
+  if (within === undefined) {
+    within = lordsInReachOf(castles, playerId, c, now).lords.length > 0;
+    asked.within.set(playerId, within);
+  }
+  return within;
 }
