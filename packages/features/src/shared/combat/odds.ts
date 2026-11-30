@@ -22,8 +22,9 @@ export function oddsFor(state: State, base: Foe): Odds | null {
   if (!p) return null;
   const meal = mealsOf(state)[0] ?? null;
   // Everything the fights depend on: the whole fighter (its perks and supply too, which the Training yard,
-  // relics and a whetstone carried change), the foe and the meal as it heals (the Smokehouse).
-  const key = JSON.stringify([p, foe.id, foe.hp, foe.maxHit, meal?.item, meal?.heals]);
+  // relics and a whetstone carried change), the whole foe (session 312: its way too, which the season's mark
+  // changes on the realm's boss of the same name and strength) and the meal as it heals (the Smokehouse).
+  const key = JSON.stringify([p, foe, meal?.item, meal?.heals]);
   let o = cache.get(key);
   if (o) cache.delete(key);
   else {
