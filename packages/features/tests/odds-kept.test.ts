@@ -23,3 +23,18 @@ describe("Your odds' memory", () => {
     expect(oddsPlayed()).toBe(played);
   });
 });
+
+// Session 312: the memory knew a foe by its name, health and hardest hit alone, so the realm's boss, the same boss
+// six weeks on under another season's mark (session 221), was given the odds of the way it fought before.
+describe("Your odds' memory of a foe's way", () => {
+  it('plays a foe of the same name and strength that fights another way afresh', () => {
+    const fighter = fighterOfLevel(40, 1, 'melee');
+    const foe = FOES[5];
+    const raging = { ...foe, trait: { kind: 'rage' as const, below: 0.5, hit: 1.25 } };
+    const warded = { ...foe, trait: { kind: 'ward' as const, dealt: 0.6 } };
+    oddsFor(fighter, raging);
+    const played = oddsPlayed();
+    oddsFor(fighter, warded);
+    expect(oddsPlayed()).toBe(played + 1);
+  });
+});

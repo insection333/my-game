@@ -14,7 +14,8 @@ import { garrisonWords } from './labels.ts';
 import { AttackPlan } from './Plan.tsx';
 import { fight } from './store.ts';
 import { hasAp, useSyncedCastle } from './synced.ts';
-import { pct, sheetOf } from './targets.ts';
+import { heldByWounds, pct, sheetOf } from './targets.ts';
+import { HealButton, woundedWords } from './Fortress.tsx';
 import s from './castle.module.css';
 import w from './war.module.css';
 
@@ -33,6 +34,17 @@ export function legendNow(castle: E.Castle, now: number) {
     key: E.chamberKey(season, next.chamber.n),
     name: E.legendName(E.legendOf(season)),
   };
+}
+
+/** What the chamber's card says of the chance; beyond every roll, why: the lord's own wounds first, where they
+ *  alone hold it back (session 312: a chamber lost wounds the troops, and the next read "your troops need more
+ *  levels", where the fortress and the strongholds name the wounds and offer Heal, sessions 145 and 308). */
+export function legendOdds(castle: E.Castle, l: NonNullable<ReturnType<typeof legendNow>>, now: number): string {
+  if (l.chance > 0) return t('castle.target.chance', { pct: pct(l.chance) });
+  if (heldByWounds(castle, l.side, now)) return woundedWords(castle);
+  return spiesWouldTake(castle, (ops) => E.chamberSide(l.chamber, ops), now)
+    ? t('castle.incursion.spies')
+    : t('castle.incursion.beyond');
 }
 
 const assault = (castle: E.Castle, l: NonNullable<ReturnType<typeof legendNow>>) =>
@@ -74,13 +86,7 @@ export function Legend() {
               name={t('castle.legend.chamberName', { legend: name, n: fmt.int(l.chamber.n + 1) })}
               host={hostOf(l.side.shares, allAt(l.chamber.level))}
               chance={beyond ? null : l.chance}
-              odds={
-                beyond
-                  ? spiesWouldTake(castle, (ops) => E.chamberSide(l.chamber, ops), now)
-                    ? t('castle.incursion.spies')
-                    : t('castle.incursion.beyond')
-                  : t('castle.target.chance', { pct: pct(l.chance) })
-              }
+              odds={legendOdds(castle, l, now)}
               facts={[
                 garrisonWords(l.chamber.garrison, l.chamber.trap),
                 t('castle.legend.pays', { marks: fmt.int(marks) }),
@@ -96,13 +102,18 @@ export function Legend() {
                 )
               }
               attack={
-                <Button
-                  variant="primary"
-                  disabled={busy || beyond || waiting || !hasAp(castle, E.LEGEND.AP)}
-                  onClick={() => assault(castle, l)}
-                >
-                  {t('castle.incursion.assault', { ap: fmt.int(E.LEGEND.AP) })}
-                </Button>
+                // Held back by the wounds alone, Heal stands where Assault would (as the fortress's, session 308).
+                beyond && !waiting && heldByWounds(castle, l.side, now) ? (
+                  <HealButton at="legend" />
+                ) : (
+                  <Button
+                    variant="primary"
+                    disabled={busy || beyond || waiting || !hasAp(castle, E.LEGEND.AP)}
+                    onClick={() => assault(castle, l)}
+                  >
+                    {t('castle.incursion.assault', { ap: fmt.int(E.LEGEND.AP) })}
+                  </Button>
+                )
               }
             />
           )}
