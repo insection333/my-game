@@ -222,6 +222,7 @@ function Goal({ row }: { row: GoalRow }) {
             <span>{row.alt.text}</span>
             <Button
               variant="quiet"
+              aria-label={t('goals.daily.swapLabel')}
               onClick={() => game.act(row.alt!.route.feature, row.alt!.route.route, row.alt!.route.input)}
             >
               {t('goals.daily.swap')}

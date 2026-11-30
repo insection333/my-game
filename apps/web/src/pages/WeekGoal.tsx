@@ -32,7 +32,11 @@ export function WeekGoal({ row }: { row: GoalRow & { parts: NonNullable<GoalRow[
                   <span className={s.text}>{p.text}</span>
                   <span className={s.count}>{p.count}</span>
                   {p.swap && (
-                    <Button variant="quiet" onClick={() => game.act(p.swap!.feature, p.swap!.route, p.swap!.input)}>
+                    <Button
+                      variant="quiet"
+                      aria-label={t('goals.week.swapLabel', { task: p.text })}
+                      onClick={() => game.act(p.swap!.feature, p.swap!.route, p.swap!.input)}
+                    >
                       {t('goals.week.swap')}
                     </Button>
                   )}
