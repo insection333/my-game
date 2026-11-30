@@ -65,3 +65,23 @@ describe('a system opened by the total level', () => {
     expect(sayOpenings(newcomer, T)).toEqual([]);
   });
 });
+
+// Session 311: the openings part was first written as the ladder first filled, once First steps were done, and
+// written then as a save already playing, saying nothing; so a newcomer who left before claiming every step and
+// came back past total level 50 never heard of the contract or the pedlar.
+describe('a newcomer who finishes First steps late', () => {
+  it('hears of what opened meanwhile', async () => {
+    const { refresh, needsRefresh } = await import('../src/goals/rules.ts');
+    const { FIRST_STEPS } = await import('../src/goals/content.ts');
+    let s = newState(7, T);
+    // The first visit, First steps under way.
+    expect(needsRefresh(s, T)).toBe(true);
+    s = refresh(s, T).state;
+    expect(refresh(s, T).events).toEqual([]);
+    // Back the next morning, well past total level 60, and the last step claimed.
+    const grown = at(70);
+    s = { ...grown, features: { ...s.features, goals: { claimed: FIRST_STEPS.map((x) => x.id) } } };
+    const said = refresh(s, T + 86_400_000).events.flatMap((e) => (e.type === 'opened' ? [e.what] : []));
+    expect(said).toEqual(['contract', 'pedlar']);
+  });
+});

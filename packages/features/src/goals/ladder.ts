@@ -27,6 +27,21 @@ function trained(state: State, list: readonly Pace[]): Pace[] {
   return skills.flatMap((s) => bestIn(list, s) ?? []);
 }
 
+/** Whether the player holds what a pace's work takes, `times` over, and the key it keeps (a fight takes
+ *  nothing): a change of pace
+ *  or a day's swap whose Start is refused for want of an ingredient is no choice (session 311). */
+function heldFor(state: State, p: Pace, times: number): boolean {
+  const a = skillActions()
+    .filter((k) => k.feature === p.action.feature)
+    .flatMap((k) => k.actions)
+    .find((x) => x.id === p.action.id);
+  return (
+    (a?.takes ?? []).every((g) => countOf(state, g.item) >= g.count * times) &&
+    (a?.needs ?? []).every((n) => countOf(state, n.item) > 0)
+  );
+}
+const shortTarget = (p: Pace) => Math.max(5, nice(SHORT_S / p.secondsEach));
+
 /** The work in the player's lanes, as paces (an expedition, which is no single action, aside); with
  *  `allDay`, only the lanes that keep working while the player is away (not the fire's). */
 function atWork(state: State, list: readonly Pace[], allDay = false): Pace[] {
@@ -87,7 +102,10 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
   // A change of pace (session 306): beside a goal the lanes already work at, one at a time asks for a trained
   // skill no lane works at, for half again the cache, so the ladder holds a choice and not only a payslip.
   const away = new Set(working.map((p) => p.skill));
-  const change = options.filter((p) => !away.has(p.skill) && !busy.has(p.skill));
+  const doable = list.filter((p) => heldFor(state, p, shortTarget(p)));
+  const change = options
+    .filter((p) => !away.has(p.skill) && !busy.has(p.skill))
+    .flatMap((p) => bestIn(doable, p.skill) ?? []);
   // Made once every lane's work has a goal, or as the third at the latest.
   const due = g.short.length === 2 || (g.short.length > 0 && !lanes.length);
   if (due && !g.short.some((s) => s.tries || s.change) && change.length) {
@@ -98,7 +116,7 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
       action: p.action,
       skill: p.skill,
       lane: p.lane,
-      target: Math.max(5, nice(SHORT_S / p.secondsEach)),
+      target: shortTarget(p),
       base: p.done,
       reward: Math.max(15, nice(earning(list) * SHORT_PAY_S * CHANGE_PAY)),
       at: now,
@@ -158,7 +176,10 @@ export function dailySwap(state: State, d: DailyGoal, now: number): DailyGoal | 
   const working = new Set(atWork(state, list, true).map((p) => p.skill));
   const style = state.lanes.combat.current?.action.feature === 'expeditions' ? styleOf(state) : null;
   if (style) working.add(style);
-  const options = trained(state, list).filter((p) => !working.has(p.skill) && p.skill !== d.skill);
+  // Its best work held for the day's forty minutes, which its Start begins (session 311).
+  const options = trained(state, list).filter(
+    (p) => !working.has(p.skill) && p.skill !== d.skill && heldFor(state, p, Math.ceil(DAILY_S / p.secondsEach)),
+  );
   if (!options.length) return null;
   const p = options[Math.floor(seeded(state.seed)('daily-swap', Number(d.day.replaceAll('-', ''))) * options.length)];
   return { ...dailyOf(state, list, p, now, CHANGE_PAY), swapped: true };

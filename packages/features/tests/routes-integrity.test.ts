@@ -9,6 +9,7 @@ import { FEATURES } from '../src/index.ts';
 import { FOES } from '../src/shared/combat/data.ts';
 import { relics } from '../src/shared/expeditions/relics.ts';
 import { DEEP_RELICS } from '../src/shared/expeditions/deep-relics.ts';
+import { BOSSES } from '../src/shared/expeditions/data.ts';
 import { SEASON_EPOCH } from '../src/shared/season.ts';
 import { weekOf } from '../src/shared/week-time.ts';
 import { expeditionsOf, setExpeditions } from '../src/shared/expeditions/state.ts';
@@ -59,6 +60,9 @@ const POOL: Record<string, fc.Arbitrary<unknown>> = {
   foe: fc.constantFrom(...FOES.map((f) => f.id), 'no-such-foe'),
   task: fc.constantFrom(0, 1, 3, 4, -1),
   action: fc.constantFrom(...ACTIONS),
+  // Session 307: a boss's challenge, set to a level (session 311).
+  boss: fc.constantFrom(...BOSSES.map((b) => b.id), 'no-such-boss', '__proto__'),
+  level: fc.constantFrom(0, 1, 2, 5, 10),
 };
 
 type Step =
@@ -110,7 +114,13 @@ function veteran(seed: number): State {
     skills: Object.fromEntries(SKILLS.map((s) => [s, { xp: XP_TABLE[99] }])),
     items: { ...Object.fromEntries(ITEMS.map((i) => [i, 500])), gold: 50_000_000 },
   };
-  setExpeditions(state, { ...expeditionsOf(state), marks: 2_000 });
+  // Two bosses beaten, one at a challenge (session 307), so a challenge can be set.
+  setExpeditions(state, {
+    ...expeditionsOf(state),
+    marks: 2_000,
+    wins: { 'barrow-king': 3, 'troll-chief': 40 },
+    challenged: { 'troll-chief': 2 },
+  });
   // The realm's week as the server tells it (session 174): fallen with this player's strike, a share owed.
   state.features.realm = {
     week: weekOf(T0),

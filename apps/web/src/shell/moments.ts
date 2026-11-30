@@ -49,11 +49,13 @@ const SHOW_MS: Record<MomentSize, number> = { centre: 6000, banner: 5000, toast:
 const SIZE_RANK: MomentSize[] = ['toast', 'banner', 'centre'];
 
 /** Best first: a cache the player opened (what it held is what they asked to see, whatever else it set
- *  off), Legendary, a Kindling, a master deed, a new collection entry, a level, Rare, an elite deed, a
- *  mastery step, any other deed, a goal, Uncommon. */
+ *  off), Legendary, a Kindling, a master deed, a new collection entry, a level, an elite deed, a mastery
+ *  step, any other deed, a goal or a Rare find found again, Uncommon. */
 function rank(e: GameEvent): number {
   if (e.type === 'goalDone' && e.cache) return -1;
-  if (e.type === 'find') return e.rarity === 'legendary' ? 0 : e.first ? 2 : e.rarity === 'rare' ? 4 : 9;
+  // A Rare find new to the log ranks above a deed; one found again with a goal (session 311: "Rare find: Torn
+  // banner" led an elite deed or a mastery step raised beside it, which it folded under itself as "Also").
+  if (e.type === 'find') return e.rarity === 'legendary' ? 0 : e.first ? 2 : e.rarity === 'rare' ? 8 : 9;
   if (e.type === 'deedDone') return e.tier === 'master' ? 1 : e.tier === 'elite' ? 5 : 7;
   if (e.type === 'expeditionDone') return e.outcome === 'won' ? 1 : 5;
   if (e.type === 'bossFought') return e.won && e.first ? 1 : e.won ? 5 : 8;

@@ -26,7 +26,10 @@ describe('sound cues', () => {
 
   it('gives each moment its cue, and the best of several', () => {
     expect(cueFor(find('uncommon', true))).toBe('newFind');
-    expect(cueFor(find('rare'))).toBe('rare');
+    expect(cueFor(find('rare', true))).toBe('rare');
+    // Session 311: a Rare find the log already holds is a toast (session 304), and rang the Rare bell every few
+    // minutes across four lanes; the bell is kept for a Rare find new to the log.
+    expect(cueFor(find('rare'))).toBeNull();
     expect(
       bestCue([
         { type: 'goalDone', at, goal: 'chop-a-pine' },

@@ -34,9 +34,12 @@ const keyOf = (e: GameEvent): string =>
       // Hearth's Today listed it twice).
       e.type === 'seasonOpened'
       ? `season:${e.number}`
-      : e.type === 'goalDone'
-        ? JSON.stringify({ ...e, at: Math.floor(e.at / TOGETHER_MS) })
-        : JSON.stringify(e);
+      : // A system the total level opens likewise (session 311).
+        e.type === 'opened'
+        ? `opened:${e.what}`
+        : e.type === 'goalDone'
+          ? JSON.stringify({ ...e, at: Math.floor(e.at / TOGETHER_MS) })
+          : JSON.stringify(e);
 
 /** Deeds' tiers, least first: a line of deeds done together wears its best one's medallion (session 68). */
 const TIERS = ['easy', 'hard', 'elite', 'master'];

@@ -79,21 +79,28 @@ function stale(state: State, s: ShortGoal, now: number): boolean {
 export function needsRefresh(state: State, now: number): boolean {
   const g = goalsOf(state);
   return (
-    firstStepsDone(state) &&
-    (seasonUnseen(state, now) ||
-      openingsUnread(state) ||
-      unsaid(state).length > 0 ||
-      g.short.length < 3 ||
-      !currentDaily(state, g.daily, now) ||
-      (g.daily?.claimed === true && g.daily.day !== dayOf(now)) ||
-      (isOpen(state, 'contract') && !currentWeek(state, g.week, now) && makeWeek(state, now) !== null) ||
-      (g.week?.claimed === true && g.week.week !== weekOf(now)) ||
-      g.short.some((s) => s.at === undefined || stale(state, s, now)))
+    // The openings are first read on the first visit, First steps or not (session 311), so a newcomer is
+    // told of what opens however late they finish them; only a save from before session 305 reads them later.
+    openingsUnread(state) ||
+    (firstStepsDone(state) &&
+      (seasonUnseen(state, now) ||
+        unsaid(state).length > 0 ||
+        g.short.length < 3 ||
+        !currentDaily(state, g.daily, now) ||
+        (g.daily?.claimed === true && g.daily.day !== dayOf(now)) ||
+        (isOpen(state, 'contract') && !currentWeek(state, g.week, now) && makeWeek(state, now) !== null) ||
+        (g.week?.claimed === true && g.week.week !== weekOf(now)) ||
+        g.short.some((s) => s.at === undefined || stale(state, s, now))))
   );
 }
 
 export function refresh(state: State, now: number): Answer<{ ok: true }> {
   const g = goalsOf(state);
+  if (!firstStepsDone(state)) {
+    if (!openingsUnread(state)) return { state, result: { ok: true }, events: [] };
+    const out = structuredClone(state);
+    return { state: out, result: { ok: true }, events: sayOpenings(out, now) };
+  }
   const next = filled(state, g, now);
   if (next === g && !seasonUnseen(state, now) && !openingsUnread(state) && !unsaid(state).length)
     return { state, result: { ok: true }, events: [] };

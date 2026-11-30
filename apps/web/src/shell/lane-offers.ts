@@ -3,7 +3,7 @@
 // from the Gathering lane where no lane brings it; and whether another lane is bringing it already.
 import { midSentence, t } from '@idle-clash/content';
 import type { Feature } from '@idle-clash/features';
-import { LANE_IDS, type ActionRef, type LaneId, type State } from '@idle-clash/kernel';
+import { countOf, LANE_IDS, type ActionRef, type LaneId, type State } from '@idle-clash/kernel';
 
 import type { CanStart } from './Lanes.tsx';
 const actionName = (a: { feature: string; id: string }) => t(`action.${a.feature}.${a.id}`);
@@ -41,8 +41,10 @@ export function makeOf(
  *  review's forge stood "Out of copper ore" most nights, the ore mined only in the fire's lane, which goes out
  *  when the player leaves. Out of what is made from such an ingredient (a bar, smelted from ore), the ingredient
  *  is offered (session 310: the replayed week's forge stood "Out of copper bar" for three days with only Where
- *  to get copper bar, the ore to smelt it gone). */
+ *  to get copper bar, the ore to smelt it gone), the one it is short of (session 311: out of bronze bars with the
+ *  copper held, the copper was offered). */
 export function gatherOf(
+  state: State,
   features: readonly Feature[],
   lane: LaneId,
   stopped: State['lanes'][LaneId]['stopped'],
@@ -52,7 +54,8 @@ export function gatherOf(
   if (typeof item !== 'string' || !canStart || lane === 'gathering') return undefined;
   const actions = features.flatMap((f) => (f.content.actions ?? []).map((a) => ({ feature: f.id, a })));
   const maker = actions.find(({ a }) => a.takes?.length && a.gives?.[0]?.item === item);
-  const wanted = [item, ...(maker?.a.takes ?? []).map((g) => g.item)];
+  const short = (maker?.a.takes ?? []).filter((g) => countOf(state, g.item) < g.count).map((g) => g.item);
+  const wanted = [item, ...short];
   for (const want of wanted)
     for (const { feature, a } of actions) {
       if (a.takes?.length || a.gives?.[0]?.item !== want) continue;

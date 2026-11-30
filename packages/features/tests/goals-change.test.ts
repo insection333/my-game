@@ -86,3 +86,32 @@ describe('a goal that asks for a choice', () => {
     expect(goals.routes.swapDaily.run(swapped.state, {}, T0).result).toEqual({ ok: false });
   });
 });
+
+// Session 311: the change of pace and the day's swap took a skill's best work whether or not it could be done, so
+// a player with no bars was asked to fletch iron arrows, or one with no key to work a standing stone, and the press
+// of Start was refused.
+describe('a change of pace the player can take up', () => {
+  const startable = (s: State, button: unknown) => {
+    const command = (button as { command?: Parameters<typeof engine.command>[2] } | null)?.command;
+    return !!command && engine.command(s, T0, command, seeded(1)).result.ok;
+  };
+
+  it('asks for work whose ingredients are held for the whole goal', () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const s = refresh(atWork(seed));
+      const change = goalsOf(s).short.find((g) => g.change);
+      if (!change) continue;
+      const row = view(s).rows.find((r) => r.id === change.id)!;
+      expect(startable(s, row.button), `seed ${seed}: ${change.action.id}`).toBe(true);
+    }
+  });
+
+  it('swaps the day’s goal only for work its Start can begin', () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const swapped = goals.routes.swapDaily.run(refresh(atWork(seed)), {}, T0).state;
+      const row = view(swapped).rows.find((r) => r.id === 'daily')!;
+      if (row.state === 'working') continue;
+      expect(startable(swapped, row.button), `seed ${seed}: ${goalsOf(swapped).daily!.skill}`).toBe(true);
+    }
+  });
+});

@@ -449,3 +449,4 @@
 - Session 308: where wounds alone hold a stronghold or the fortress back, Heal stands in its row; a stronghold's bounty is said only when worth a tenth of its fee.
 - Session 309: Make reads "Make copper bar, then copper sword" and queues the sword; a lane out of an ore no lane brings offers it in the Gathering lane.
 - Session 310: the fun plan measured again; a young castle's heal is priced for a young purse, and a lane out of a bar offers the ore it is smelted from.
+- Session 311: a sweep of the fun plan: openings are read on the first visit, so a newcomer who finishes First steps late hears of them; an opening listed once; a change of pace and a swapped day's goal ask only for work that can be done; a lane offers the ore a bar is short of; a Rare find found again leads no deed and rings no bell.
