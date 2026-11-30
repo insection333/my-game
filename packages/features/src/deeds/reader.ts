@@ -62,7 +62,7 @@ export class Reader {
   worksAtHeight = () => this.once('worksAtHeight', () => WORKS.filter((w) => this.stage(w.id) >= STAGES).length);
   /** Castle Clash: 1 once a castle is raised, and its standing (0 before). */
   castleRaised = () => this.once('castleRaised', () => (castleStanding(this.state) ? 1 : 0));
-  castle = (part: Exclude<keyof CastleStanding, 'called' | 'legend'>) =>
+  castle = (part: Exclude<keyof CastleStanding, 'called' | 'legend' | 'levelUp'>) =>
     this.once(`castle:${part}`, () => castleStanding(this.state)?.[part] ?? 0);
   total = () => this.once('total', () => allSkills().reduce((n, s) => n + this.level(s), 0));
   /** The lowest level among every skill; with `even`, that level only when every skill shares it. */
