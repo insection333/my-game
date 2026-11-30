@@ -144,6 +144,20 @@ describe('a lane out of what it can make itself', () => {
     expect(v.gather).toEqual({ label: 'Gather copper ore', action: { feature: 'mining', id: 'copper-vein' } });
   });
 
+  // Session 311: out of bronze bars with the copper held and no tin, the copper was offered (the first ore its
+  // recipe names), and mining it brought the forge no nearer.
+  it('offers the ore the bar is short of, not one held', () => {
+    let s: State = {
+      ...newState(1, T0),
+      skills: { smithing: { xp: XP_TABLE[11] }, mining: { xp: XP_TABLE[10] } },
+      items: { 'bronze-bar': 3 },
+    };
+    s = run(s, { type: 'start', lane: 'artisan', action: { feature: 'smithing', id: 'bronze-sword' } });
+    s = engine.advance(s, at, seeded(1)).state;
+    s = { ...s, items: { ...s.items, 'copper-ore': 50 } };
+    expect(view(s).gather).toEqual({ label: 'Gather tin ore', action: { feature: 'mining', id: 'tin-vein' } });
+  });
+
   // Session 149: a lane out of an ingredient another lane is making now starts again by itself as it comes
   // in, so it says it waits, where "Out of copper ore" read as stopped for good.
   it('says a lane out of an ingredient waits for it while another lane makes it', () => {

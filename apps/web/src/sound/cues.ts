@@ -18,7 +18,8 @@ export function cueFor(e: GameEvent): Cue | null {
       // As rare as a Legendary find, and as gladly heard.
       return 'legendary';
     case 'find':
-      return e.rarity === 'legendary' ? 'legendary' : e.rarity === 'rare' ? 'rare' : e.first ? 'newFind' : null;
+      // The Rare bell for a Rare find new to the log; one found again is a quiet toast (sessions 304, 311).
+      return e.rarity === 'legendary' ? 'legendary' : !e.first ? null : e.rarity === 'rare' ? 'rare' : 'newFind';
     case 'masteryStep':
       return 'mastery';
     case 'goalDone':

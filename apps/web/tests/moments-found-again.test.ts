@@ -26,3 +26,28 @@ describe('a find while playing', () => {
     expect(momentsFrom([find('legendary', false)], T - 1, FEATURES)[0].size).toBe('centre');
   });
 });
+
+// Session 311: a Rare find found again still ranked above an elite deed and a mastery step, so moments raised
+// together led with "Rare find: Torn banner" and folded the deed or step under it as "Also".
+describe('a Rare find found again among other moments', () => {
+  it('leads neither a deed nor a mastery step', () => {
+    const deed: GameEvent = {
+      type: 'deedDone',
+      at: T,
+      deed: 'woodcutting-50',
+      name: 'Woodcutting 50',
+      icon: null,
+      tier: 'elite',
+      points: 25,
+      mark: '50',
+    };
+    const step: GameEvent = {
+      type: 'masteryStep',
+      at: T,
+      action: { feature: 'woodcutting', id: 'pine-tree' },
+      step: 4,
+    };
+    expect(momentsFrom([find('rare', false), deed], T - 1, FEATURES)[0].title).not.toMatch(/Rare find/);
+    expect(momentsFrom([find('rare', false), step], T - 1, FEATURES)[0].title).not.toMatch(/Rare find/);
+  });
+});

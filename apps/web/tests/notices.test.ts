@@ -74,6 +74,13 @@ describe('a notice', () => {
     const lines = noticesOf({ notices: [opened(T)], events: [opened(T + 900)] });
     expect(lines).toHaveLength(1);
   });
+
+  // Session 311: a system the total level opens (session 305) is said by the same two goals, and was listed twice.
+  it('names a system opened once, though the page and the server each said it', () => {
+    const opened = (at: number): GameEvent => ({ type: 'opened', at, what: 'pedlar' });
+    const lines = noticesOf({ notices: [opened(T)], events: [opened(T + 900)] });
+    expect(lines).toHaveLength(1);
+  });
 });
 
 // Session 68: deeds done together read as one line, pictured by the best of them (as their moment leads

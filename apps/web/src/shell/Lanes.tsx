@@ -93,7 +93,7 @@ export function laneViews(
     const make = !run && !l.next && !again && l.stopped ? makeOf(features, id, l.stopped, canStart) : undefined;
     const gather =
       !run && !l.next && !again && !make && l.stopped && !comingIn(state, features, l.stopped.reason)
-        ? gatherOf(features, id, l.stopped, canStart)
+        ? gatherOf(state, features, id, l.stopped, canStart)
         : undefined;
     // Each of the three a lane holds to come (session 240): "Next: Oak bow, then Oak arrows".
     const queue = queueOf(l);
