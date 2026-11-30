@@ -167,6 +167,8 @@ export const castleWar = {
   // The Reliquary.
   'castle.reliquary.title': 'The Reliquary',
   'castle.nudge': 'The Call to arms awaits your castle',
+  'castle.levelUpNudge': 'Level up {name} for {gold} gold: your purse pays it now',
+  'castle.levelUpNudge.treasury': 'Level up {name} for {gold} gold: your treasury pays it now',
   'castle.raiseNudge': 'Your castle is ready to raise',
   'castle.opensNudge': 'Opens at total level {level}: {away} levels away',
   'castle.opensNudgeOne': 'Opens at total level {level}: 1 level away',

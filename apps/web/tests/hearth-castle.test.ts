@@ -1,7 +1,7 @@
 // Castle Clash on the Hearth's Next up (session 167): before it opens, how far off it is, closing the list;
 // once it can be raised, that it is ready, leading it.
 import { XP_TABLE } from '@idle-clash/content';
-import { allSkills } from '@idle-clash/features';
+import { allSkills, castleEngine as E } from '@idle-clash/features';
 import { newState, type State } from '@idle-clash/kernel';
 import { describe, expect, it } from 'vitest';
 import { castleNote } from '../src/pages/HearthCastle.tsx';
@@ -19,5 +19,24 @@ describe('Castle Clash on the Hearth', () => {
     expect(castleNote(at(11), T0)).toEqual({ text: 'Opens at total level 30: 19 levels away', first: false });
     expect(castleNote(at(29), T0)).toEqual({ text: 'Opens at total level 30: 1 level away', first: false });
     expect(castleNote(at(30), T0)).toEqual({ text: 'Your castle is ready to raise', first: true });
+  });
+});
+
+// Session 313: the fun plan (session 308) promised that the Hearth names a level-up the lord can pay now, as a
+// hands-off lord's castle stood at the same rating all week (541 on day 1 and day 7), its growth behind menus
+// the Hearth never pointed to; it was never built.
+describe("a castle's level-up on the Hearth", () => {
+  const lord = (gold: number): State => {
+    const c = E.syncCastle(E.newCastle('a', T0 - 86_400_000), T0).castle;
+    const mirror = E.mirrorFor({ ...c, lastCtaDateUtc: new Date(T0).toISOString().slice(0, 10) }, 40, T0);
+    const s = at(40);
+    return { ...s, items: { ...s.items, gold }, features: { ...s.features, castle: mirror } };
+  };
+
+  it('names the cheapest level-up while the purse pays for it, and nothing while it does not', () => {
+    const note = castleNote(lord(10_000_000), T0);
+    expect(note?.first).toBe(false);
+    expect(note?.text).toMatch(/^Level up .+ for \d/);
+    expect(castleNote(lord(10), T0)).toBeNull();
   });
 });

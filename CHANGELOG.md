@@ -451,3 +451,4 @@
 - Session 310: the fun plan measured again; a young castle's heal is priced for a young purse, and a lane out of a bar offers the ore it is smelted from.
 - Session 311: a sweep of the fun plan: openings are read on the first visit, so a newcomer who finishes First steps late hears of them; an opening listed once; a change of pace and a swapped day's goal ask only for work that can be done; a lane offers the ore a bar is short of; a Rare find found again leads no deed and rings no bell.
 - Session 312: Your odds know a foe by all of it, so the realm's boss under another season's mark is played afresh; a legend's chamber held back by the lord's wounds alone names them and offers Heal.
+- Session 313: the Hearth names a castle level-up the lord can pay now, as the fun plan promised.

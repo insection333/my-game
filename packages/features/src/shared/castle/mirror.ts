@@ -4,15 +4,17 @@
 // here. `until` is when upkeep would take the treasury under its requirement (at the fullest rate), so an
 // edict never outlives its gold while its lord is away.
 import type { State } from '@idle-clash/kernel';
-import { CHARTER_PCT, ECONOMY, EDICTS } from '@idle-clash/content';
+import { BUILDINGS, CHARTER_PCT, ECONOMY, EDICTS, UNITS } from '@idle-clash/content';
 import { z } from 'zod';
 import type { Castle } from './castle.ts';
-import { avgLevel, edictBonusPct, requiredTreasury } from './economy.ts';
+import { avgLevel, edictBonusPct, levelCost, requiredTreasury } from './economy.ts';
 import { partReader } from '../part.ts';
 import { seasonAt } from '../season.ts';
 import { chamberOpens, LEGEND } from './legend.ts';
 
 const Count = z.number().int().min(0).max(1e9);
+/** Gold, which a castle's later levels take by the billion. */
+const Gold = z.number().int().min(0).max(1e15);
 /** The castle's standing, for the deeds that read it (session 33): its average level (whole), fortresses
  *  taken, war marks earned, relic levels forged and War College ranks studied. */
 export const CastleStanding = z
@@ -30,6 +32,12 @@ export const CastleStanding = z
     legends: Count.optional(),
     /** The season's legend as far as it went, once the castle faces it (session 223), for the Hearth. */
     legend: z.object({ season: Count, taken: Count }).strict().optional(),
+    /** The cheapest level a troop or building takes next (session 313), for the Hearth to name while the lord
+     *  can pay it: its gold, and the treasury's gold when the castle pays from it (else the purse pays). */
+    levelUp: z
+      .object({ id: z.string().max(32), gold: Gold, funds: Gold.nullable() })
+      .strict()
+      .optional(),
     /** The day of the last Call to arms answered, for the Hearth's reminder. */
     called: z
       .string()
@@ -81,6 +89,24 @@ export function legendAwaits(state: State, now: number): { season: number; n: nu
   return n < LEGEND.CHAMBERS && chamberOpens(season, n) <= now ? { season, n } : null;
 }
 
+/** The cheapest single level a troop or building takes next, in gold (materials aside: they only lessen it). */
+export function cheapestLevelUp(c: Castle, now: number): NonNullable<CastleStanding['levelUp']> | null {
+  const best = [...BUILDINGS, ...UNITS]
+    .filter((x) => c.levels[x.id] < ECONOMY.MAX_LEVEL)
+    .map((x) => ({ id: x.id, gold: Math.ceil(levelCost(c, x.cost, c.levels[x.id], now)) }))
+    .sort((a, b) => a.gold - b.gold)[0];
+  return best ? { ...best, funds: c.payFromTreasury ? Math.floor(c.treasury) : null } : null;
+}
+
+/** A level-up the lord can pay now, as their save last heard (session 313: the fun plan's promise that the Hearth
+ *  names one, as a hands-off lord's castle stood still all week behind menus nothing pointed to). */
+export function levelUpAwaits(state: State): { id: string; gold: number; treasury: boolean } | null {
+  const up = mirrorOf(state).standing?.levelUp;
+  if (!up) return null;
+  const funds = up.funds ?? state.items.gold ?? 0;
+  return funds >= up.gold ? { id: up.id, gold: up.gold, treasury: up.funds !== null } : null;
+}
+
 /** A lord's castle standing as their save holds it, or null before their castle is raised. */
 export const castleStanding = (state: State): CastleStanding | null => mirrorOf(state).standing ?? null;
 
@@ -114,7 +140,8 @@ export function edictPct(state: State, at: number, lifts: 'xp' | 'finds' | 'figh
 export function mirrorFor(c: Castle, totalLevel: number, now: number): CastleMirror {
   // Held to the mirror's own bound (session 259: the castle's growth lifts it, and a mirror past 50 would not read).
   const pct = Math.min(50, edictBonusPct(c, totalLevel));
-  const standing = standingOf(c);
+  const up = cheapestLevelUp(c, now);
+  const standing = { ...standingOf(c), ...(up ? { levelUp: up } : {}) };
   // The charters cross over whether an edict is paid or not (session 249).
   const charters = Object.values(c.charters).some((n) => n > 0) ? { ...c.charters } : undefined;
   if (!c.edict || pct <= 0) return { ...NO_EDICT, standing, ...(charters ? { charters } : {}) };

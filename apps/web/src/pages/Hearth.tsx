@@ -174,7 +174,7 @@ export function Hearth() {
                   </a>
                 ))}
                 {/* Before Castle Clash opens: how far off it is (session 167). */}
-                {castle && !castle.first && <CastleRow text={castle.text} />}
+                {castle && !castle.first && <CastleRow text={castle.text} href={castle.href} />}
                 {/* What the total level opens next (session 305). */}
                 <OpeningRow state={state} />
               </Slot>

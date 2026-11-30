@@ -2,15 +2,16 @@
 // legend's chamber of the week standing open, a
 // castle ready to raise once the total level allows, and before that how far off it opens, so a newcomer
 // learns of it in their first minutes (it opens at total level 30, about twenty minutes in).
-import { fmt, t, UNLOCKS } from '@idle-clash/content';
+import { fmt, t, UNITS, UNLOCKS } from '@idle-clash/content';
 import { castleEngine, isOpen, OPENINGS, totalLevel } from '@idle-clash/features';
 import type { State } from '@idle-clash/kernel';
 import { ItemIcon } from '@idle-clash/ui';
 import { navigate } from '../router.ts';
+import { buildingName, unitName } from './castle/labels.ts';
 import s from './pages.module.css';
 
 /** What the Hearth says of Castle Clash: `first` leads Next up (something to do now), else it closes it. */
-export function castleNote(state: State, now: number): { text: string; first: boolean } | null {
+export function castleNote(state: State, now: number): { text: string; first: boolean; href?: string } | null {
   if (castleEngine.callAwaits(state, now)) return { text: t('castle.nudge'), first: true };
   // The legend's chamber of the week, open and untaken (session 223): a reason to come back each week.
   const legend = castleEngine.legendAwaits(state, now);
@@ -22,6 +23,20 @@ export function castleNote(state: State, now: number): { text: string; first: bo
       }),
       first: true,
     };
+  // A level-up the purse pays now (session 313, the fun plan's promise): a hands-off lord's castle stood at one
+  // rating all week, its growth behind menus nothing pointed to. An offer, so it closes Next up.
+  const up = castleEngine.levelUpAwaits(state);
+  if (up) {
+    const troop = UNITS.some((u) => u.id === up.id);
+    return {
+      text: t(up.treasury ? 'castle.levelUpNudge.treasury' : 'castle.levelUpNudge', {
+        name: troop ? unitName(up.id) : buildingName(up.id),
+        gold: fmt.short(up.gold),
+      }),
+      first: false,
+      href: troop ? '/castle/army' : '/castle/citadel',
+    };
+  }
   if (castleEngine.castleStanding(state)) return null;
   const level = totalLevel(state);
   if (castleEngine.castleOpen(level)) return { text: t('castle.raiseNudge'), first: true };
@@ -35,14 +50,14 @@ export function castleNote(state: State, now: number): { text: string; first: bo
   };
 }
 
-export function CastleRow({ text }: { text: string }) {
+export function CastleRow({ text, href = '/castle' }: { text: string; href?: string }) {
   return (
     <a
-      href="/castle"
+      href={href}
       data-ui="RowLink"
       data-castle-note
       className={s.row}
-      onClick={(e) => (e.preventDefault(), navigate('/castle'))}
+      onClick={(e) => (e.preventDefault(), navigate(href))}
     >
       <span className={s.rowHead}>
         <span className={s.rowName}>

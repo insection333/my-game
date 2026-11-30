@@ -77,6 +77,8 @@ describe('a Sovereign Edict in the rest of the game', () => {
       routs: 0,
       legends: 0,
       called: null,
+      // The cheapest level next, for the Hearth (session 313); the purse pays it.
+      levelUp: expect.objectContaining({ funds: null }) as unknown,
     });
     // The Hearth's reminder: until today's call is answered.
     const state = newState(1, T0);
