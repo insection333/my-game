@@ -1,0 +1,48 @@
+// Session 316: a lane told "smelt, then forge" (the lanes' Make press since session 309, or Next) smelted the ore
+// it had, forged the bars, and then stood "Out of copper bar" for good while the Gathering lane mined the ore to
+// smelt more: a lane woke only for what it last ran (session 149), and nothing ever smelted again. The review of
+// 30 November found a hands-off forge stopped most mornings so. A lane whose Next took over when what it ran
+// went dry keeps what ran as the work that feeds it: out of bars with ore come in, it smelts, then forges.
+import { describe, expect, it } from 'vitest';
+import { createEngine, HOUR, newState, seeded, SECOND, type Command, type State } from '../src/index.ts';
+import { A, registry, T0 } from './fixtures.ts';
+
+const engine = createEngine(registry);
+const rng = seeded(316);
+const run = (s: State, at: number, cmd: Command) => {
+  const out = engine.command(s, at, cmd, rng);
+  expect(out.result).toEqual({ ok: true });
+  return out.state;
+};
+
+/** Mining copper, smelting the three ore held, then Next: copper swords. */
+function chained(): State {
+  let s = run(newState(316, T0), T0, { type: 'start', lane: 'gathering', action: A.copper });
+  s.items['copper-ore'] = 3;
+  s = run(s, T0, { type: 'start', lane: 'artisan', action: A.bar });
+  return run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.sword });
+}
+
+describe('a lane told to smelt, then forge', () => {
+  it('goes on smelting and forging from the ore the mine brings, for as long as it brings it', () => {
+    const { state, events } = engine.advance(chained(), T0 + 8 * HOUR, rng);
+    // A sword takes three bars of 5 s and 22.5 s at the anvil: 37.5 s a sword, about 768 in eight hours, while the
+    // mine (3,840 ore) keeps ahead of it. Before, the forge stood "Out of copper bar" after the first.
+    expect(state.items['copper-sword'] ?? 0).toBeGreaterThan(700);
+    // The forge said it ran dry once at most; its waits after that are quiet.
+    expect(events.filter((e) => e.type === 'laneStopped' && e.lane === 'artisan').length).toBeLessThanOrEqual(2);
+  });
+
+  it('forgets what fed it once the player sets its work', () => {
+    let s = engine.advance(chained(), T0 + 2 * 60 * SECOND, rng).state;
+    s = run(s, T0 + 2 * 60 * SECOND, { type: 'stop', lane: 'artisan' });
+    s.items['copper-bar'] = 3;
+    s = run(s, T0 + 2 * 60 * SECOND, { type: 'start', lane: 'artisan', action: A.sword });
+    const swords = s.items['copper-sword'] ?? 0;
+    const { state } = engine.advance(s, T0 + 2 * HOUR, rng);
+    // Forging alone, it forges the bars it has and waits for bars; the ore piles up unsmelted.
+    expect(state.items['copper-sword']).toBe(swords + 1);
+    expect(state.items['copper-ore']).toBeGreaterThan(900);
+    expect(state.lanes.artisan.feeder).toBeUndefined();
+  });
+});

@@ -92,7 +92,7 @@ export function laneViews(
     const fix = l.stopped ? fixFor(l.stopped.reason) : undefined;
     const make = !run && !l.next && !again && l.stopped ? makeOf(features, id, l.stopped, canStart) : undefined;
     const gather =
-      !run && !l.next && !again && !make && l.stopped && !comingIn(state, features, l.stopped.reason)
+      !run && !l.next && !again && !make && l.stopped && !comingIn(state, features, l.stopped.reason, l.feeder)
         ? gatherOf(state, features, id, l.stopped, canStart)
         : undefined;
     // Each of the three a lane holds to come (session 240): "Next: Oak bow, then Oak arrows".
@@ -100,7 +100,7 @@ export function laneViews(
     const note = queue.length
       ? t('lane.next', { action: queue.map(actionName).reduce((a, b) => t('lane.then', { first: a, then: b })) })
       : !run && l.stopped
-        ? comingIn(state, features, l.stopped.reason)
+        ? comingIn(state, features, l.stopped.reason, l.feeder)
           ? t('lane.waiting', { why: formatStop(l.stopped.reason) })
           : formatStop(l.stopped.reason)
         : undefined;

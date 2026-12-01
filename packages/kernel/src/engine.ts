@@ -111,7 +111,8 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
   }
 
   /** Stops a lane with a reason, then starts what it has to come: Next, or if Next cannot start, the next of the
-   *  rest that can (session 240), each refused said as a stop. */
+   *  rest that can (session 240), each refused said as a stop. A lane that ran dry and handed over to its Next keeps
+   *  what ran dry as its feeder (session 316), to go back to once its ingredients come in. */
   function halt(
     s: State,
     lane: LaneId,
@@ -129,15 +130,18 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     if (!quiet) events.push({ type: 'laneStopped', at, lane, action, reason: why });
     const queue = queueOf(l);
     setQueue(l, []);
+    if (why.code !== 'outOfInputs') delete l.feeder;
+    else if (action && queue.length) l.feeder = action;
     for (const [i, next] of queue.entries()) {
       const refused = begin(s, lane, next, at, rng, events);
       if (!refused) {
-        events.push({ type: 'nextStarted', at, lane, action: next });
+        if (quiet) l.current!.waited = true;
+        else events.push({ type: 'nextStarted', at, lane, action: next });
         setQueue(l, queue.slice(i + 1));
         return;
       }
       l.stopped = { reason: refused, at, action: next };
-      events.push({ type: 'laneStopped', at, lane, action: next, reason: refused });
+      if (!quiet) events.push({ type: 'laneStopped', at, lane, action: next, reason: refused });
     }
   }
 
@@ -157,12 +161,19 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
   /** A lane that ran out of an ingredient waits for it: when another lane brings it in, the lane starts
    *  again by itself (session 149: smelting stood stopped ten minutes into eight hours away while the ore
    *  it wanted piled up behind it). Only a lane the engine stopped for want of an ingredient, with nothing
-   *  queued behind it; never one the player stopped. */
+   *  queued behind it; never one the player stopped. What it stopped on comes first; else its feeder, the work
+   *  that ran dry before it (session 316: a forge told "smelt, then forge" stood "Out of copper bar" for good
+   *  while the mine brought the ore to smelt), with what it stopped on queued again behind it. */
   function wake(s: State, at: number, rng: Rng, events: GameEvent[]) {
     for (const lane of LANE_IDS) {
       const l = s.lanes[lane];
       if (l.current || l.next || l.stopped?.reason.code !== 'outOfInputs' || !l.stopped.action) continue;
-      if (!begin(s, lane, l.stopped.action, at, rng, events)) l.current!.waited = true;
+      const stopped = l.stopped.action;
+      if (!begin(s, lane, stopped, at, rng, events)) l.current!.waited = true;
+      else if (l.feeder && actionKey(l.feeder) !== actionKey(stopped) && !begin(s, lane, l.feeder, at, rng, events)) {
+        l.current!.waited = true;
+        setQueue(l, [stopped]);
+      }
     }
   }
 
@@ -226,6 +237,8 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     switch (cmd.type) {
       case 'start': {
         if (l.current && actionKey(l.current.action) === actionKey(cmd.action)) return { ok: true };
+        // The player sets the lane's work: what fed an earlier chain is forgotten (session 316).
+        delete l.feeder;
         const why = begin(s, cmd.lane, cmd.action, now, rng, events);
         return why ? { ok: false, reason: why } : { ok: true };
       }
@@ -249,7 +262,8 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
         return { ok: true };
       }
       case 'clearNext':
-        // One of the actions to come, by its place, or all of them.
+        // One of the actions to come, by its place, or all of them; and the chain they made is let go.
+        delete l.feeder;
         setQueue(l, cmd.at === undefined ? [] : queueOf(l).filter((_, i) => i !== cmd.at));
         return { ok: true };
       case 'stop':
