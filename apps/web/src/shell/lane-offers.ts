@@ -67,16 +67,29 @@ export function gatherOf(
 }
 
 /** Whether a lane out of an ingredient will have it brought in: another lane is making it now, and the
- *  engine starts the waiting lane again as it comes (session 149). */
+ *  engine starts the waiting lane again as it comes (session 149); or the lane makes it itself from its feeder, the
+ *  work that ran dry before it, whose own ingredient another lane is making (session 316: "smelt, then forge"). */
 export function comingIn(
   state: State,
   features: readonly Feature[],
   reason: { code: string; detail?: Record<string, string | number> },
+  feeder?: ActionRef,
 ): boolean {
   const item = reason.code === 'outOfInputs' ? reason.detail?.item : undefined;
-  return LANE_IDS.some((id) => {
-    const a = state.lanes[id].current?.action;
-    const made = a && features.find((f) => f.id === a.feature)?.content.actions?.find((x) => x.id === a.id);
-    return !!item && !!made?.gives?.some((g) => g.item === item);
-  });
+  if (typeof item !== 'string') return false;
+  if (beingMade(state, features, item)) return true;
+  const fed = feeder && contentOf(features, feeder);
+  return (
+    !!fed?.gives?.some((g) => g.item === item) && (fed.takes ?? []).some((g) => beingMade(state, features, g.item))
+  );
 }
+
+const contentOf = (features: readonly Feature[], a: ActionRef) =>
+  features.find((f) => f.id === a.feature)?.content.actions?.find((x) => x.id === a.id);
+
+/** Whether a lane is making an item now. */
+const beingMade = (state: State, features: readonly Feature[], item: string) =>
+  LANE_IDS.some((id) => {
+    const a = state.lanes[id].current?.action;
+    return !!a && !!contentOf(features, a)?.gives?.some((g) => g.item === item);
+  });

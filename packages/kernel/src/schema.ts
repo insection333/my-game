@@ -69,6 +69,10 @@ export const Lane = z
     /** Why the lane stopped and when, with the action that stopped (session 89; older saves have none), so
      *  the lane can offer to start it again once put right. */
     stopped: z.object({ reason: StopReason, at: time, action: ActionRef.optional() }).strict().nullable(),
+    /** What the lane ran when it went dry and its Next took over (session 316: "smelt, then forge"), so once the
+     *  Next runs dry in turn the lane goes back to it as its ingredients come in, the Next queued again behind it.
+     *  Forgotten when the player sets the lane's work. Older saves have none. */
+    feeder: ActionRef.optional(),
     /** How many random numbers this lane has drawn: its counter in the rng. */
     rolls: count,
   })

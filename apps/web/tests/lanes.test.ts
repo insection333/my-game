@@ -172,6 +172,20 @@ describe('a lane out of what it can make itself', () => {
     });
   });
 
+  // Session 316: a forge told "smelt, then forge" goes back to smelting as the mine brings ore, so out of bars
+  // with the mine at work it waits for them, where it read "Out of copper bar" and offered the ore (already mined).
+  it('says a chained lane out of what it smelts itself waits, while the mine brings what it smelts from', () => {
+    let s: State = { ...newState(1, T0), skills: { smithing: { xp: XP_TABLE[5] } }, items: { 'copper-ore': 3 } };
+    s = run(s, { type: 'start', lane: 'artisan', action: { feature: 'smithing', id: 'copper-bar' } });
+    s = run(s, { type: 'queueNext', lane: 'artisan', action: { feature: 'smithing', id: 'copper-sword' } });
+    s = engine.advance(s, T0 + 600_000, seeded(1)).state;
+    s = run(s, { type: 'start', lane: 'gathering', action: { feature: 'mining', id: 'copper-vein' } });
+    const at = s.lanes.gathering.current!.startedAt + 1;
+    const v = laneViews(s, at, FEATURES).find((x) => x.id === 'artisan');
+    expect(v).toMatchObject({ halted: true, note: 'Out of copper bar, waiting for more' });
+    expect(v?.gather).toBeUndefined();
+  });
+
   // Session 152: a newcomer six days in chopped pine at Woodcutting 27, where oak paid 41% more XP an hour,
   // and smelted copper at Smithing 25: the goals follow the lane, and nothing said a better tree had opened.
   it('says when an open action the lane could start pays well more, and offers it', () => {

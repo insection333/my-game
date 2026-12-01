@@ -82,6 +82,10 @@ function mendLane(id: LaneId, raw: unknown, now: number, repairs: string[]): Lan
       repairs.push(`The ${id} lane's actions after Next were damaged and some were cleared`);
     setQueue(lane, kept);
   }
+  if (raw.feeder !== undefined) {
+    if (ActionRef.safeParse(raw.feeder).success) lane.feeder = ActionRef.parse(raw.feeder);
+    else repairs.push(`The ${id} lane's earlier work was damaged and was forgotten`);
+  }
   const st = raw.stopped;
   if (!lane.stopped && isObject(st) && isTime(st.at) && StopReason.safeParse(st.reason).success) {
     lane.stopped = { reason: StopReason.parse(st.reason), at: st.at };
