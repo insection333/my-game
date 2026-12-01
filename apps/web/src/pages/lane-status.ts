@@ -9,5 +9,7 @@ export function laneStatus(state: State, action: ActionRef): string | null {
   if (lanes.some((l) => l.current && actionKey(l.current.action) === key)) return t('action.working');
   // Any of the three a lane holds to come (session 240).
   if (lanes.some((l) => queueOf(l).some((a) => actionKey(a) === key))) return t('action.queued');
+  // The work feeding the one a lane runs, which it goes back to as that runs dry (session 317).
+  if (lanes.some((l) => l.current && l.feeder && !l.next && actionKey(l.feeder) === key)) return t('action.queued');
   return null;
 }

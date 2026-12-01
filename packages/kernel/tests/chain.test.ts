@@ -45,4 +45,32 @@ describe('a lane told to smelt, then forge', () => {
     expect(state.items['copper-ore']).toBeGreaterThan(900);
     expect(state.lanes.artisan.feeder).toBeUndefined();
   });
+
+  // Session 317: with the game's own numbers the mine outpaces the smelter, so a lane told "smelt, then forge"
+  // smelted for ever (20,000 bars in a day) and never forged: its Next takes over only when the smelting runs
+  // dry. Make says the bars feed the sword, and a lane feeding its Next hands over as soon as the Next can start.
+  it('forges as soon as it has the bars, when the bars feed the sword, however much ore there is', () => {
+    let s = run({ ...newState(317, T0), items: { 'copper-ore': 2_000 } }, T0, {
+      type: 'start',
+      lane: 'artisan',
+      action: A.bar,
+    });
+    s = run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.sword, feeds: true });
+    const { state, events } = engine.advance(s, T0 + 2 * HOUR, rng);
+    // 37.5 s a sword at the lane's own pace: about 192 in two hours, the bars made as they are needed.
+    expect(state.items['copper-sword'] ?? 0).toBeGreaterThan(180);
+    expect(state.items['copper-bar'] ?? 0).toBeLessThan(3);
+    expect(events.filter((e) => e.type === 'laneStopped')).toEqual([]);
+  });
+
+  it('smelts first and forges after as before, when the sword is only queued', () => {
+    let s = run({ ...newState(317, T0), items: { 'copper-ore': 2_000 } }, T0, {
+      type: 'start',
+      lane: 'artisan',
+      action: A.bar,
+    });
+    s = run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.sword });
+    const { state } = engine.advance(s, T0 + 2 * HOUR, rng);
+    expect(state.items['copper-sword'] ?? 0).toBe(0);
+  });
 });

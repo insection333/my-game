@@ -164,7 +164,7 @@ export function LaneList({ lanes }: { lanes: LaneView[] }) {
                     onClick={() => {
                       const make = l.make!;
                       if (game.command({ type: 'start', lane: l.id, action: make.action }).ok && make.then)
-                        game.command({ type: 'queueNext', lane: l.id, action: make.then });
+                        game.command({ type: 'queueNext', lane: l.id, action: make.then, feeds: true });
                     }}
                   >
                     {l.make.label}

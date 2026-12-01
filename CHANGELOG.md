@@ -455,3 +455,4 @@
 - Session 314: the pedlar's sheet before he comes says when he does; a boss's Lower and Raise and both kinds of Swap name what they change for a screen reader.
 - Session 315: a full audit (docs/AUDIT.md): the server's hot reads cut (27% to 22% of a core under load), a goal's Start names what its work lacks or a full Storehouse, the castle's level-up row kept to a young castle, gold at a year averaged over its last month.
 - Session 316: a lane told "smelt, then forge" keeps the chain going while away, smelting again as the mine brings ore and forging once it has the bars.
+- Session 317: a sweep of sessions 313 to 316: Make forges as soon as it has the bars, goals and rows keep a smelt-then-forge chain whole, and the castle's level-up row leaves the edict's treasury alone.

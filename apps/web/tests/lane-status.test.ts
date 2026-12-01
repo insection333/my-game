@@ -26,6 +26,23 @@ describe("a row's place in the lanes", () => {
     expect(laneStatus(s, { feature: 'smithing', id: 'copper-staff' })).toBeNull();
   });
 
+  // Session 317: a lane forging from the bars it makes as it needs them goes back to the bars when they run out,
+  // so the bar's row is next in the lane while the sword is at the anvil, where it offered Start, breaking it.
+  it('says the work feeding the running one is next', () => {
+    let s: State = { ...newState(1, T0), skills: { smithing: { xp: XP_TABLE[5] } }, items: { 'copper-ore': 50 } };
+    s = run(s, { type: 'start', lane: 'artisan', action: bar });
+    s = run(s, { type: 'queueNext', lane: 'artisan', action: sword, feeds: true });
+    s = engine.advance(s, T0 + 25_000, seeded(1)).state;
+    expect(s.lanes.artisan.current?.action).toEqual(sword);
+    expect(laneStatus(s, sword)).toBe('In your lane');
+    expect(laneStatus(s, bar)).toBe('Next in your lane');
+    // Its row offers Not next, which lets the chain go.
+    expect(queuedAt(s, bar)).toEqual({ lane: 'artisan' });
+    const letGo = run(s, { type: 'clearNext', lane: 'artisan' });
+    expect(letGo.lanes.artisan.feeder).toBeUndefined();
+    expect(laneStatus(letGo, bar)).toBeNull();
+  });
+
   // Session 240: a lane holds three to come; each says so on its row, and the lane names them in order.
   it('says every one of three to come, and where it waits', () => {
     const staff = { feature: 'smithing', id: 'copper-staff' };

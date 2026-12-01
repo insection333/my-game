@@ -8,6 +8,7 @@ import { createEngine, HOUR, newState, seeded, type State } from '@idle-clash/ke
 import { describe, expect, it } from 'vitest';
 import { goals } from '../src/goals/index.ts';
 import { goalsOf } from '../src/goals/state.ts';
+import { workingIn } from '../src/goals/view.ts';
 import { actionRegistry, FEATURES } from '../src/index.ts';
 
 const T0 = Date.UTC(2026, 9, 28, 9);
@@ -80,16 +81,18 @@ describe('goals that follow the lanes', () => {
   it("turns a lane's goal to the lane's new work as soon as the lane turns", () => {
     const s = refresh(atWork(1));
     const oak = goalsOf(s).short.find((g) => g.action.id === 'oak-tree')!;
+    // A minute in, the goal not yet done (one done waits to be claimed, session 317).
+    const at = T0 + 60_000;
     const turned = engine.command(
       s,
-      T0 + HOUR,
+      at,
       { type: 'start', lane: 'gathering', action: { feature: 'woodcutting', id: 'old-oak' } },
       seeded(1),
     ).state;
-    const ids = goalsOf(refresh(turned, T0 + HOUR)).short.map((g) => g.action.id);
+    const ids = goalsOf(refresh(turned, at)).short.map((g) => g.action.id);
     expect(ids).not.toContain('oak-tree');
     expect(ids).toContain('old-oak');
-    expect(goalsOf(refresh(turned, T0 + HOUR)).short.map((g) => g.id)).not.toContain(oak.id);
+    expect(goalsOf(refresh(turned, at)).short.map((g) => g.id)).not.toContain(oak.id);
   });
 
   it("keeps a lane's goal while its lane stands idle (out of ore, say), for the player to take up again", () => {
@@ -99,6 +102,48 @@ describe('goals that follow the lanes', () => {
     expect(goals.slots['hearth.goals']({ state: idle, now: T0 + HOUR }) as unknown).toMatchObject({ refresh: false });
     expect(goalsOf(refresh(idle, T0 + HOUR)).short.map((g) => g.id)).toContain(smelt.id);
     expect(goalsOf(refresh(idle, T0 + DAY + 1)).short.map((g) => g.id)).not.toContain(smelt.id);
+  });
+
+  // Session 317: a lane told "smelt, then forge" turns between its two works all day while away (session 316), so
+  // a goal for either half was retired whenever the lane stood on the other, and one done while away went
+  // unpaid if the player came back as the lane smelted.
+  it('keeps a goal for work a lane has in hand (to come, or feeding what it runs), and a goal done', () => {
+    let s = refresh(atWork(1));
+    s = engine.command(
+      s,
+      T0,
+      { type: 'queueNext', lane: 'artisan', action: { feature: 'smithing', id: 'iron-sword' } },
+      seeded(1),
+    ).state;
+    const smelt = goalsOf(s).short.find((g) => g.action.id === 'iron-bar')!;
+    // The lane on the sword, the bars feeding it: the smelting goal stays.
+    const forging = {
+      ...s,
+      lanes: {
+        ...s.lanes,
+        artisan: {
+          ...s.lanes.artisan,
+          current: { action: { feature: 'smithing', id: 'iron-sword' }, startedAt: T0, endsAt: T0 + 60_000 },
+          next: null,
+          feeder: { feature: 'smithing', id: 'iron-bar' },
+        },
+      },
+    };
+    expect(goalsOf(refresh(forging, T0 + HOUR)).short.map((g) => g.id)).toContain(smelt.id);
+    // Done, then the lane turned to other work by the player: it waits to be claimed.
+    const done = { ...s, mastery: { ...s.mastery, 'smithing:iron-bar': smelt.base + smelt.target } };
+    const turned = {
+      ...done,
+      lanes: {
+        ...done.lanes,
+        artisan: {
+          ...done.lanes.artisan,
+          current: { action: { feature: 'smithing', id: 'bronze-bar' }, startedAt: T0, endsAt: T0 + 60_000 },
+          next: null,
+        },
+      },
+    };
+    expect(goalsOf(refresh(turned, T0 + HOUR)).short.map((g) => g.id)).toContain(smelt.id);
   });
 
   it('keeps a suggestion a day, then makes way for a fresh one', () => {
@@ -127,5 +172,31 @@ describe("a day's goal", () => {
     const s = refresh(atWork(2));
     const daily = goalsOf(s).daily!;
     expect(goalsOf(refresh(s, T0 + DAY)).daily?.day).not.toBe(daily.day);
+  });
+});
+
+// Session 317: a lane making copper bars for the copper sword it then forges (session 316) is at work on both, so
+// a goal for either is in its lane; the sword's goal offered Start while the lane smelted for it, and the press
+// broke the chain the player had set.
+describe('a lane feeding its Next', () => {
+  it('is at work on both halves', () => {
+    const bar = { feature: 'smithing', id: 'copper-bar' };
+    const sword = { feature: 'smithing', id: 'copper-sword' };
+    const s = newState(1, T0);
+    const lane = (current: typeof bar, next: typeof bar | null) => ({
+      ...s,
+      lanes: {
+        ...s.lanes,
+        artisan: {
+          ...s.lanes.artisan,
+          current: { action: current, startedAt: T0, endsAt: T0 + 5_000 },
+          next,
+          feeder: bar,
+        },
+      },
+    });
+    expect(workingIn(lane(bar, sword), sword)).toBe('artisan');
+    expect(workingIn(lane(sword, null), bar)).toBe('artisan');
+    expect(workingIn(lane(bar, null), sword)).toBeUndefined();
   });
 });
