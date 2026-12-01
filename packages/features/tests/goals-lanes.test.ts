@@ -175,6 +175,29 @@ describe("a day's goal", () => {
   });
 });
 
+// Session 318: a goal whose work is only queued is kept from a lane's turn (session 317), but not for ever: a Next
+// queued behind gathering never starts (gathering never runs dry), and its goal held one of three slots for good.
+describe('a goal for work only queued', () => {
+  it('gives way after a day, as a goal no lane works at does', () => {
+    let s = refresh(atWork(1));
+    const smelt = goalsOf(s).short.find((g) => g.action.id === 'iron-bar')!;
+    const queued = {
+      ...s,
+      lanes: {
+        ...s.lanes,
+        artisan: {
+          ...s.lanes.artisan,
+          current: { action: { feature: 'smithing', id: 'bronze-bar' }, startedAt: T0, endsAt: T0 + 60_000 },
+          next: { feature: 'smithing', id: 'iron-bar' },
+        },
+      },
+    };
+    expect(goalsOf(refresh(queued, T0 + HOUR)).short.map((g) => g.id)).toContain(smelt.id);
+    s = refresh(queued, T0 + 25 * HOUR);
+    expect(goalsOf(s).short.map((g) => g.id)).not.toContain(smelt.id);
+  });
+});
+
 // Session 317: a lane making copper bars for the copper sword it then forges (session 316) is at work on both, so
 // a goal for either is in its lane; the sword's goal offered Start while the lane smelted for it, and the press
 // broke the chain the player had set.

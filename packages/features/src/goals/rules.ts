@@ -67,18 +67,20 @@ const DAY_MS = 24 * 3600_000;
 /** A short goal no lane is working at: one made for a lane's work goes as soon as a lane of its kind
  *  turns to other work (a lane standing idle, out of ore say, keeps it for the player to take up
  *  again); any other, and one whose lanes stay idle, after a day. Never one done, which waits to be claimed, nor
- *  one whose work a lane has in hand: to come, or feeding what it runs (session 317: a lane told "smelt, then
- *  forge" turns between the two all day, session 316, and each half's goal went whenever it stood on the other). */
+ *  one whose work a lane runs; one whose work a lane has in hand, to come or feeding what it runs, waits a day
+ *  (session 317: a lane told "smelt, then forge" turns between the two all day, session 316, and each half's goal
+ *  went whenever it stood on the other). */
 function stale(state: State, s: ShortGoal, now: number): boolean {
   const p = shortProgress(state, s);
   if (p.now >= p.of) return false;
   const same = (a: ActionRef | null | undefined) => a?.feature === s.action.feature && a.id === s.action.id;
   const at = (l: (typeof LANE_IDS)[number]) => state.lanes[l].current?.action;
-  const inHand = (l: (typeof LANE_IDS)[number]) =>
-    same(at(l)) || queueOf(state.lanes[l]).some(same) || same(state.lanes[l].feeder);
-  if (LANE_IDS.some(inHand)) return false;
+  if (LANE_IDS.some((l) => same(at(l)))) return false;
+  // Work to come or feeding what runs keeps its goal from the lane's turn, but a day at most (session 318: a Next
+  // queued behind gathering, which never runs dry, held its goal's place for good).
+  const inHand = LANE_IDS.some((l) => queueOf(state.lanes[l]).some(same) || same(state.lanes[l].feeder));
   const kin = LANE_IDS.filter((l) => l === s.lane || (s.lane === 'gathering' && l === 'gathering2'));
-  if (s.follows === true && kin.some((l) => at(l) !== undefined)) return true;
+  if (!inHand && s.follows === true && kin.some((l) => at(l) !== undefined)) return true;
   return s.at !== undefined && now - s.at >= DAY_MS;
 }
 

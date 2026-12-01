@@ -73,4 +73,21 @@ describe('a lane told to smelt, then forge', () => {
     const { state } = engine.advance(s, T0 + 2 * HOUR, rng);
     expect(state.items['copper-sword'] ?? 0).toBe(0);
   });
+
+  // Session 318: a staff takes bars and logs; out of logs, the lane turned back to smelting (it had not stopped,
+  // so nothing was said) and smelted every bar the ore allowed while the staff never came. It stops, said, and
+  // waits for logs; it turns back to its feeder only for what the feeder makes.
+  it('stops, said, when the Next runs out of what its feeder does not make', () => {
+    let s = run({ ...newState(318, T0), items: { 'copper-ore': 500, 'pine-logs': 2 } }, T0, {
+      type: 'start',
+      lane: 'artisan',
+      action: A.bar,
+    });
+    s = run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.staff, feeds: true });
+    const { state, events } = engine.advance(s, T0 + HOUR, rng);
+    expect(state.items['copper-staff']).toBe(2);
+    expect(state.items['copper-ore']).toBeGreaterThan(490);
+    expect(state.lanes.artisan.stopped?.reason).toEqual({ code: 'outOfInputs', detail: { item: 'pine-logs' } });
+    expect(events.filter((e) => e.type === 'laneStopped')).toHaveLength(1);
+  });
 });

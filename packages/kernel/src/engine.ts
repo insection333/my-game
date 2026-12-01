@@ -110,6 +110,13 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     return null;
   }
 
+  /** Whether a lane's feeder makes what a stop ran out of (session 318), so turning back to it helps: never a
+   *  stop for anything else, nor a feeder that does not say what it makes. */
+  function feeds(feeder: ActionRef, why: StopReason): boolean {
+    const item = why.code === 'outOfInputs' ? why.detail?.item : undefined;
+    return typeof item === 'string' && !!registry(feeder)?.makes?.includes(item);
+  }
+
   /** Stops a lane with a reason, then starts what it has to come: Next, or if Next cannot start, the next of the
    *  rest that can (session 240), each refused said as a stop. A lane that ran dry and handed over to its Next keeps
    *  what ran dry as its feeder (session 316), to go back to once its ingredients come in. */
@@ -134,7 +141,7 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
       action &&
       l.feeder &&
       !l.next &&
-      actionKey(l.feeder) !== actionKey(action) &&
+      feeds(l.feeder, why) &&
       !begin(s, lane, l.feeder, at, rng, events)
     ) {
       if (was?.waited) l.current!.waited = true;
@@ -185,7 +192,7 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
       if (l.current || l.next || l.stopped?.reason.code !== 'outOfInputs' || !l.stopped.action) continue;
       const stopped = l.stopped.action;
       if (!begin(s, lane, stopped, at, rng, events)) l.current!.waited = true;
-      else if (l.feeder && actionKey(l.feeder) !== actionKey(stopped) && !begin(s, lane, l.feeder, at, rng, events)) {
+      else if (l.feeder && feeds(l.feeder, l.stopped.reason) && !begin(s, lane, l.feeder, at, rng, events)) {
         l.current!.waited = true;
         setQueue(l, [stopped]);
       }
@@ -219,11 +226,20 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
       l.current = null;
       // A lane feeding its Next hands over as soon as the Next can start (session 317), so it makes only what
       // the Next needs: the bars a sword takes, not every bar the ore allows.
-      if (l.feeder && l.next && actionKey(l.feeder) === key && !begin(s, lane, l.next, at, rng, events)) {
-        if (run.waited) l.current!.waited = true;
-        setQueue(l, queueOf(l).slice(1));
-        wake(s, at, rng, events);
-        continue;
+      if (l.feeder && l.next && actionKey(l.feeder) === key) {
+        const next = l.next;
+        const short = begin(s, lane, next, at, rng, events);
+        if (!short || !feeds(l.feeder, short)) {
+          setQueue(l, queueOf(l).slice(1));
+          // The Next lacks what this does not make (a staff out of logs): the lane stops on it, said once, to wait
+          // for what it lacks, where it smelted every bar the ore allowed (session 318).
+          if (short) {
+            l.stopped = { reason: short, at, action: next };
+            if (!run.waited) events.push({ type: 'laneStopped', at, lane, action: next, reason: short });
+          } else if (run.waited) l.current!.waited = true;
+          wake(s, at, rng, events);
+          continue;
+        }
       }
       const why = begin(s, lane, run.action, at, rng, events);
       if (why) {
