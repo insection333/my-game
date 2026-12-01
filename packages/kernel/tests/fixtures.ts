@@ -24,6 +24,7 @@ const craft = (inputs: Record<string, number>, output: string, ms: number): Acti
     return null;
   },
   duration: () => ms,
+  makes: [output],
   complete: (ctx) => {
     for (const [item, n] of Object.entries(inputs)) take(ctx.state, item, n);
     give(ctx.state, output, 1);
@@ -48,6 +49,7 @@ export const registry = registryOf({
   smithing: {
     'copper-bar': craft({ 'copper-ore': 1 }, 'copper-bar', 5000), // faster than mining, so the forge can run dry
     'copper-sword': craft({ 'copper-bar': 3 }, 'copper-sword', 22500),
+    'copper-staff': craft({ 'copper-bar': 1, 'pine-logs': 1 }, 'copper-staff', 7500),
   },
   combat: { 'hollow-rat': fight },
 });
@@ -57,6 +59,7 @@ export const A = {
   copper: { feature: 'mining', id: 'copper-vein' },
   bar: { feature: 'smithing', id: 'copper-bar' },
   sword: { feature: 'smithing', id: 'copper-sword' },
+  staff: { feature: 'smithing', id: 'copper-staff' },
   rat: { feature: 'combat', id: 'hollow-rat' },
 } as const;
 

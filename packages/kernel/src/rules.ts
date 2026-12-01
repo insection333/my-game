@@ -29,6 +29,9 @@ export interface ActionRules {
   seeded?: boolean;
   /** Why the action cannot start (or repeat) right now, or null if it can. Must not change state. */
   check(ctx: ActionContext, action: ActionRef): StopReason | null;
+  /** The items one repetition gives, where a lane may turn back to it for them (session 318: a lane making bars
+   *  for the staff it then forges turns back to smelting when the staff is out of bars, not out of logs). */
+  makes?: readonly string[];
   /** How long one repetition takes, in milliseconds. May roll; must not change state otherwise. */
   duration(ctx: ActionContext, action: ActionRef): number;
   /** One repetition finished: take inputs, give outputs, add XP, emit events. */

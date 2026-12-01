@@ -12,6 +12,7 @@ const DEF: SkillDefinition = { feature: 'cooking', skill: SKILL, ladder: LADDER,
 function cook(r: Dish): ActionRules {
   return {
     lane: 'artisan',
+    makes: r.gives.map((g) => g.item),
     check: (ctx): StopReason | null => {
       if (skillLevel(ctx.state, SKILL) < r.level) return { code: 'levelTooLow', detail: { level: r.level } };
       const missing = missingInput(ctx.state, r.takes);

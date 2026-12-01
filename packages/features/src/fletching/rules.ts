@@ -12,6 +12,7 @@ const DEF: SkillDefinition = { feature: 'fletching', skill: SKILL, ladder: LADDE
 function fletch(r: Fletch): ActionRules {
   return {
     lane: 'artisan',
+    makes: r.gives.map((g) => g.item),
     check: (ctx): StopReason | null => {
       if (skillLevel(ctx.state, SKILL) < r.level) return { code: 'levelTooLow', detail: { level: r.level } };
       const missing = missingInput(ctx.state, r.takes);
