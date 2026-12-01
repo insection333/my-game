@@ -457,3 +457,4 @@
 - Session 316: a lane told "smelt, then forge" keeps the chain going while away, smelting again as the mine brings ore and forging once it has the bars.
 - Session 317: a sweep of sessions 313 to 316: Make forges as soon as it has the bars, goals and rows keep a smelt-then-forge chain whole, and the castle's level-up row leaves the edict's treasury alone.
 - Session 318: a smelt-then-forge chain stops, said, when its Next runs out of something it does not make, and a goal for queued work gives way after a day.
+- Session 319: a lane chain no longer leaves its queue stranded when its Next stops, and turns to its feeder for what the feeder makes with other work to come.

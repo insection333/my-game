@@ -134,18 +134,19 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     const quiet = !!l.current?.waited && why.code === 'outOfInputs';
     const was = l.current;
     l.current = null;
-    // Out of what its feeder makes, with nothing to come, the lane turns to the feeder at once, what ran dry
-    // queued again behind it (session 317): it has not stopped, so nothing is said.
+    // Out of what its feeder makes, the lane turns to the feeder at once, what ran dry next and any other work to
+    // come behind it (session 317; session 319: with work to come it took what ran dry for its feeder, and stood
+    // stopped): it has not stopped, so nothing is said.
+    const toCome = queueOf(l);
     if (
-      why.code === 'outOfInputs' &&
       action &&
       l.feeder &&
-      !l.next &&
+      toCome.length < QUEUE &&
       feeds(l.feeder, why) &&
       !begin(s, lane, l.feeder, at, rng, events)
     ) {
       if (was?.waited) l.current!.waited = true;
-      setQueue(l, [action]);
+      setQueue(l, [action, ...toCome]);
       return;
     }
     l.stopped = action ? { reason: why, at, action } : { reason: why, at };
@@ -154,12 +155,34 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     setQueue(l, []);
     if (why.code !== 'outOfInputs') delete l.feeder;
     else if (action && queue.length) l.feeder = action;
+    startQueue(s, lane, queue, quiet, at, rng, events);
+  }
+
+  /** Starts the first of a lane's work to come that can start, each refused before it said as a stop (session
+   *  240), or its feeder when that makes what one lacks: a lane never stands stopped with work to come. */
+  function startQueue(
+    s: State,
+    lane: LaneId,
+    queue: ActionRef[],
+    quiet: boolean,
+    at: number,
+    rng: Rng,
+    events: GameEvent[],
+  ) {
+    const l = s.lanes[lane];
+    setQueue(l, []);
     for (const [i, next] of queue.entries()) {
       const refused = begin(s, lane, next, at, rng, events);
       if (!refused) {
         if (quiet) l.current!.waited = true;
         else events.push({ type: 'nextStarted', at, lane, action: next });
         setQueue(l, queue.slice(i + 1));
+        return;
+      }
+      // Short of what its feeder makes, the feeder makes it first, this kept next (session 319).
+      if (l.feeder && feeds(l.feeder, refused) && !begin(s, lane, l.feeder, at, rng, events)) {
+        if (quiet) l.current!.waited = true;
+        setQueue(l, queue.slice(i));
         return;
       }
       l.stopped = { reason: refused, at, action: next };
@@ -230,12 +253,15 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
         const next = l.next;
         const short = begin(s, lane, next, at, rng, events);
         if (!short || !feeds(l.feeder, short)) {
-          setQueue(l, queueOf(l).slice(1));
+          const rest = queueOf(l).slice(1);
+          setQueue(l, rest);
           // The Next lacks what this does not make (a staff out of logs): the lane stops on it, said once, to wait
-          // for what it lacks, where it smelted every bar the ore allowed (session 318).
+          // for what it lacks, where it smelted every bar the ore allowed (session 318), and goes on to what is
+          // queued after it (session 319: it stood stopped with them, as nothing starts a lane with work to come).
           if (short) {
             l.stopped = { reason: short, at, action: next };
             if (!run.waited) events.push({ type: 'laneStopped', at, lane, action: next, reason: short });
+            startQueue(s, lane, rest, !!run.waited, at, rng, events);
           } else if (run.waited) l.current!.waited = true;
           wake(s, at, rng, events);
           continue;

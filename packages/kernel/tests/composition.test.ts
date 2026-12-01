@@ -29,6 +29,13 @@ const command: fc.Arbitrary<Command> = fc.oneof(
     lane: fc.constantFrom(...LANE_IDS),
     action: fc.constantFrom(...actions),
   }),
+  // A lane feeding its Next (sessions 317 and 318): the bars for a sword or a staff, its turns between them.
+  fc.record({
+    type: fc.constant('queueNext' as const),
+    lane: fc.constantFrom(...LANE_IDS),
+    action: fc.constantFrom(...actions),
+    feeds: fc.constant(true as const),
+  }),
   fc.record({ type: fc.constant('stop' as const), lane: fc.constantFrom(...LANE_IDS) }),
   fc.record({ type: fc.constant('clearNext' as const), lane: fc.constantFrom(...LANE_IDS) }),
   // One of the three to come (session 240).
@@ -44,6 +51,7 @@ const scenario = fc.record({
   seed: fc.nat(),
   ore: fc.nat({ max: 200 }),
   bread: fc.nat({ max: 50 }),
+  logs: fc.nat({ max: 20 }),
   /** Commands at offsets from T0, in milliseconds. */
   commands: fc.array(fc.tuple(fc.nat({ max: 6 * HOUR }), command), { minLength: 1, maxLength: 12 }),
   /** Extra moments at which the split run also advances. */
@@ -58,6 +66,7 @@ function play(sc: Scenario, withSplits: boolean): { state: State; events: GameEv
   let state = newState(sc.seed, T0);
   state.items['copper-ore'] = sc.ore;
   state.items.bread = sc.bread;
+  state.items['pine-logs'] = sc.logs;
   const events: GameEvent[] = [];
   const moments: { at: number; cmd?: Command }[] = sc.commands.map(([dt, cmd]) => ({ at: T0 + dt, cmd }));
   const end = T0 + 6 * HOUR + sc.end;
@@ -68,6 +77,9 @@ function play(sc: Scenario, withSplits: boolean): { state: State; events: GameEv
     state = out.state;
     events.push(...out.events);
     expect(State.safeParse(state).error).toBeUndefined(); // every state the engine makes is a valid save
+    // A lane never stands stopped with work to come (session 240; session 319 found session 318's stop on a
+    // feeder's Next leaving the rest of the queue stranded).
+    for (const id of LANE_IDS) expect(state.lanes[id].current === null && state.lanes[id].next !== null).toBe(false);
   }
   const last = engine.advance(state, end, rng);
   return { state: last.state, events: [...events, ...last.events] };
