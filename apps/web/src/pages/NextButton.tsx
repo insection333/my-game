@@ -6,11 +6,14 @@ import { actionKey, LANE_IDS, queueOf, type ActionRef, type LaneId, type State }
 import { Button } from '@idle-clash/ui';
 import { game } from '../game/store.ts';
 
-/** Where an action waits to come: its lane and place, or null. */
-export function queuedAt(state: State, action: ActionRef): { lane: LaneId; at: number } | null {
+/** Where an action waits to come: its lane and place, or null. The work feeding a lane's running work (session
+ *  317) waits in that lane with no place: letting it go lets the chain go. */
+export function queuedAt(state: State, action: ActionRef): { lane: LaneId; at?: number } | null {
   for (const lane of LANE_IDS) {
-    const at = queueOf(state.lanes[lane]).findIndex((a) => actionKey(a) === actionKey(action));
+    const l = state.lanes[lane];
+    const at = queueOf(l).findIndex((a) => actionKey(a) === actionKey(action));
     if (at >= 0) return { lane, at };
+    if (l.current && l.feeder && actionKey(l.feeder) === actionKey(action) && !l.next) return { lane };
   }
   return null;
 }
@@ -34,7 +37,13 @@ export function NextButton({
       <Button
         variant="quiet"
         aria-label={t('action.unqueueLabel', { action: name })}
-        onClick={() => game.command({ type: 'clearNext', lane: waits.lane, at: waits.at })}
+        onClick={() =>
+          game.command(
+            waits.at === undefined
+              ? { type: 'clearNext', lane: waits.lane }
+              : { type: 'clearNext', lane: waits.lane, at: waits.at },
+          )
+        }
       >
         {t('action.unqueue')}
       </Button>

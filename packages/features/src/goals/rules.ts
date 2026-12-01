@@ -2,7 +2,7 @@
 // refreshing the ladder (making the short goals it lacks and today's daily goal, once an earlier day's
 // goal done while away has been paid). Pure: each takes the
 // state and returns a new one, an answer and the events to announce.
-import { give, LANE_IDS, noteMoment, type GameEvent, type State } from '@idle-clash/kernel';
+import { give, LANE_IDS, noteMoment, queueOf, type ActionRef, type GameEvent, type State } from '@idle-clash/kernel';
 import { cacheFor, openCache, type Cache } from './cache.ts';
 import { FIRST_STEPS, MILESTONES } from './content.ts';
 import { firstStepsDone, isDone, payFirst } from './first-steps.ts';
@@ -66,10 +66,17 @@ const DAY_MS = 24 * 3600_000;
 
 /** A short goal no lane is working at: one made for a lane's work goes as soon as a lane of its kind
  *  turns to other work (a lane standing idle, out of ore say, keeps it for the player to take up
- *  again); any other, and one whose lanes stay idle, after a day. */
+ *  again); any other, and one whose lanes stay idle, after a day. Never one done, which waits to be claimed, nor
+ *  one whose work a lane has in hand: to come, or feeding what it runs (session 317: a lane told "smelt, then
+ *  forge" turns between the two all day, session 316, and each half's goal went whenever it stood on the other). */
 function stale(state: State, s: ShortGoal, now: number): boolean {
+  const p = shortProgress(state, s);
+  if (p.now >= p.of) return false;
+  const same = (a: ActionRef | null | undefined) => a?.feature === s.action.feature && a.id === s.action.id;
   const at = (l: (typeof LANE_IDS)[number]) => state.lanes[l].current?.action;
-  if (LANE_IDS.some((l) => at(l)?.feature === s.action.feature && at(l)?.id === s.action.id)) return false;
+  const inHand = (l: (typeof LANE_IDS)[number]) =>
+    same(at(l)) || queueOf(state.lanes[l]).some(same) || same(state.lanes[l].feeder);
+  if (LANE_IDS.some(inHand)) return false;
   const kin = LANE_IDS.filter((l) => l === s.lane || (s.lane === 'gathering' && l === 'gathering2'));
   if (s.follows === true && kin.some((l) => at(l) !== undefined)) return true;
   return s.at !== undefined && now - s.at >= DAY_MS;

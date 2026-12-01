@@ -52,4 +52,20 @@ describe("a castle's level-up on the Hearth", () => {
     };
     expect(castleNote(rich, T0)).toBeNull();
   });
+
+  // Session 317: a castle paying from its treasury was offered a level-up the treasury held, edict's need and
+  // all, so following the Hearth darkened the edict its lord chose; it counts what lies above the need alone.
+  it("offers from the treasury only what lies above the edict's need", () => {
+    const c = E.syncCastle(E.newCastle('a', T0 - 86_400_000), T0).castle;
+    const call = new Date(T0).toISOString().slice(0, 10);
+    const need = E.requiredTreasury(c, 40);
+    const price = E.cheapestLevelUp(c, T0)!.gold;
+    const save = (treasury: number) => {
+      const castle = { ...c, edict: 'harvest' as const, payFromTreasury: true, treasury, lastCtaDateUtc: call };
+      const s = at(40);
+      return { ...s, items: { ...s.items, gold: 0 }, features: { ...s.features, castle: E.mirrorFor(castle, 40, T0) } };
+    };
+    expect(castleNote(save(need + price - 1), T0)).toBeNull();
+    expect(castleNote(save(need + price + 1), T0)?.text).toMatch(/^Level up .+ for \d/);
+  });
 });

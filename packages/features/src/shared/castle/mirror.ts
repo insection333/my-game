@@ -89,13 +89,16 @@ export function legendAwaits(state: State, now: number): { season: number; n: nu
   return n < LEGEND.CHAMBERS && chamberOpens(season, n) <= now ? { season, n } : null;
 }
 
-/** The cheapest single level a troop or building takes next, in gold (materials aside: they only lessen it). */
-export function cheapestLevelUp(c: Castle, now: number): NonNullable<CastleStanding['levelUp']> | null {
+/** The cheapest single level a troop or building takes next, in gold (materials aside: they only lessen it). A
+ *  castle paying from its treasury offers only what lies above its edict's need (session 317: the Hearth offered a
+ *  level-up that took the treasury under it, and following it darkened the edict the lord chose). */
+export function cheapestLevelUp(c: Castle, now: number, totalLevel = 0): NonNullable<CastleStanding['levelUp']> | null {
   const best = [...BUILDINGS, ...UNITS]
     .filter((x) => c.levels[x.id] < ECONOMY.MAX_LEVEL)
     .map((x) => ({ id: x.id, gold: Math.ceil(levelCost(c, x.cost, c.levels[x.id], now)) }))
     .sort((a, b) => a.gold - b.gold)[0];
-  return best ? { ...best, funds: c.payFromTreasury ? Math.floor(c.treasury) : null } : null;
+  const need = c.edict ? requiredTreasury(c, totalLevel) : 0;
+  return best ? { ...best, funds: c.payFromTreasury ? Math.max(0, Math.floor(c.treasury - need)) : null } : null;
 }
 
 /** A level-up the lord can pay now, as their save last heard (session 313: the fun plan's promise that the Hearth
@@ -143,7 +146,7 @@ export function mirrorFor(c: Castle, totalLevel: number, now: number): CastleMir
   // While the castle is young (below its troops' second evolution, about the first two months): a hands-off lord
   // learns that gold grows it; a lord past it has learnt, and the row would stand in Next up for good beside a
   // purse of millions (session 315).
-  const up = avgLevel(c) < EVOLUTION_LEVELS[1] ? cheapestLevelUp(c, now) : null;
+  const up = avgLevel(c) < EVOLUTION_LEVELS[1] ? cheapestLevelUp(c, now, totalLevel) : null;
   const standing = { ...standingOf(c), ...(up ? { levelUp: up } : {}) };
   // The charters cross over whether an edict is paid or not (session 249).
   const charters = Object.values(c.charters).some((n) => n > 0) ? { ...c.charters } : undefined;

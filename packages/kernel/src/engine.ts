@@ -125,7 +125,22 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     const l = s.lanes[lane];
     // A lane that waited for an ingredient and runs dry again waits quietly: it was said once.
     const quiet = !!l.current?.waited && why.code === 'outOfInputs';
+    const was = l.current;
     l.current = null;
+    // Out of what its feeder makes, with nothing to come, the lane turns to the feeder at once, what ran dry
+    // queued again behind it (session 317): it has not stopped, so nothing is said.
+    if (
+      why.code === 'outOfInputs' &&
+      action &&
+      l.feeder &&
+      !l.next &&
+      actionKey(l.feeder) !== actionKey(action) &&
+      !begin(s, lane, l.feeder, at, rng, events)
+    ) {
+      if (was?.waited) l.current!.waited = true;
+      setQueue(l, [action]);
+      return;
+    }
     l.stopped = action ? { reason: why, at, action } : { reason: why, at };
     if (!quiet) events.push({ type: 'laneStopped', at, lane, action, reason: why });
     const queue = queueOf(l);
@@ -200,7 +215,16 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
         rules.complete(context(s, lane, at, rng, events, true, run.seed, run.startedAt), run.action) !== false;
       const key = actionKey(run.action);
       if (made) s.mastery[key] = (Object.hasOwn(s.mastery, key) ? s.mastery[key] : 0) + 1;
-      s.lanes[lane].current = null;
+      const l = s.lanes[lane];
+      l.current = null;
+      // A lane feeding its Next hands over as soon as the Next can start (session 317), so it makes only what
+      // the Next needs: the bars a sword takes, not every bar the ore allows.
+      if (l.feeder && l.next && actionKey(l.feeder) === key && !begin(s, lane, l.next, at, rng, events)) {
+        if (run.waited) l.current!.waited = true;
+        setQueue(l, queueOf(l).slice(1));
+        wake(s, at, rng, events);
+        continue;
+      }
       const why = begin(s, lane, run.action, at, rng, events);
       if (why) {
         s.lanes[lane].current = run; // so halt knows whether it had waited
@@ -259,6 +283,8 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
           return { ok: false, reason: reason('alreadyQueued') };
         if (queue.length >= QUEUE) return { ok: false, reason: reason('queueFull', { most: QUEUE }) };
         setQueue(l, [...queue, cmd.action]);
+        // What the lane runs feeds this (session 317): only for the Next, which it hands over to.
+        if (cmd.feeds && !queue.length) l.feeder = l.current.action;
         return { ok: true };
       }
       case 'clearNext':

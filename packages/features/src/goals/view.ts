@@ -60,11 +60,17 @@ const LANE_NAMES: Record<LaneId, string> = {
   combat: 'lane.combat',
 };
 
-/** The lane already doing this action, if any. */
+/** The lane already doing this action, if any: running it, or in a chain that feeds its Next (session 317: a lane
+ *  making the bars for the sword it then forges is at work on both, and Start on the sword's goal broke the chain). */
 export const workingIn = (state: State, action: ActionRef): LaneId | undefined =>
   LANE_IDS.find((l) => {
-    const run = state.lanes[l].current;
-    return run && actionKey(run.action) === actionKey(action);
+    const { current: run, feeder, next } = state.lanes[l];
+    if (!run) return false;
+    const key = actionKey(action);
+    if (actionKey(run.action) === key) return true;
+    if (!feeder) return false;
+    const feeding = actionKey(run.action) === actionKey(feeder);
+    return feeding ? next !== null && actionKey(next) === key : actionKey(feeder) === key;
   });
 
 /** The lane a goal is worked in; the fire's by its own words, where its name in brackets read "your
