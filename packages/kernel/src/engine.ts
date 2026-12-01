@@ -1,5 +1,6 @@
 // advance(state, now, rng) → { state, events }: lanes run in time order, one completion at a time,
 // so advancing a to b to c gives exactly what a to c gives. The input state is never changed.
+import { chainOf } from './chain.ts';
 import { logFire } from './fire-log.ts';
 import type { Command } from './commands.ts';
 import { isNotable, type GameEvent } from './events.ts';
@@ -110,12 +111,7 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     return null;
   }
 
-  /** Whether a lane's feeder makes what a stop ran out of (session 318), so turning back to it helps: never a
-   *  stop for anything else, nor a feeder that does not say what it makes. */
-  function feeds(feeder: ActionRef, why: StopReason): boolean {
-    const item = why.code === 'outOfInputs' ? why.detail?.item : undefined;
-    return typeof item === 'string' && !!registry(feeder)?.makes?.includes(item);
-  }
+  const { feeds, startQueue } = chainOf(registry, begin);
 
   /** Stops a lane with a reason, then starts what it has to come: Next, or if Next cannot start, the next of the
    *  rest that can (session 240), each refused said as a stop. A lane that ran dry and handed over to its Next keeps
@@ -156,38 +152,6 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     if (why.code !== 'outOfInputs') delete l.feeder;
     else if (action && queue.length) l.feeder = action;
     startQueue(s, lane, queue, quiet, at, rng, events);
-  }
-
-  /** Starts the first of a lane's work to come that can start, each refused before it said as a stop (session
-   *  240), or its feeder when that makes what one lacks: a lane never stands stopped with work to come. */
-  function startQueue(
-    s: State,
-    lane: LaneId,
-    queue: ActionRef[],
-    quiet: boolean,
-    at: number,
-    rng: Rng,
-    events: GameEvent[],
-  ) {
-    const l = s.lanes[lane];
-    setQueue(l, []);
-    for (const [i, next] of queue.entries()) {
-      const refused = begin(s, lane, next, at, rng, events);
-      if (!refused) {
-        if (quiet) l.current!.waited = true;
-        else events.push({ type: 'nextStarted', at, lane, action: next });
-        setQueue(l, queue.slice(i + 1));
-        return;
-      }
-      // Short of what its feeder makes, the feeder makes it first, this kept next (session 319).
-      if (l.feeder && feeds(l.feeder, refused) && !begin(s, lane, l.feeder, at, rng, events)) {
-        if (quiet) l.current!.waited = true;
-        setQueue(l, queue.slice(i));
-        return;
-      }
-      l.stopped = { reason: refused, at, action: next };
-      if (!quiet) events.push({ type: 'laneStopped', at, lane, action: next, reason: refused });
-    }
   }
 
   /** The earliest thing due on any lane at or before the limit; ties go to the earlier lane. */
