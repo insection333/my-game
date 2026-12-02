@@ -5,11 +5,13 @@
 // is no player and stands in none of it.
 import { ROUTES, type AdminOverviewResponse, type DayCount } from '@idle-clash/contracts';
 import { realmBossIn, realmName, realmWorkIn, realmWorkName, seasonAt, seasonView, weekOf } from '@idle-clash/features';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { requireAdmin } from '../auth/routes.ts';
 import type { Ctx } from '../context.ts';
 import { contractRoute } from '../http.ts';
 import { backupsHealth } from '../ops/status.ts';
+import { players as accounts } from '../db/schema.ts';
 import { buildOf } from '../web.ts';
 import { memo, onChange, statements } from './memo.ts';
 import type { Pulse } from './pulse.ts';
@@ -32,7 +34,28 @@ export function overviewRoutes(app: FastifyInstance, ctx: Ctx, pulse: Pulse): vo
   const pastDays = new Map<string, number>();
   // An account gone takes its visits with it, and an admin's act changes the counts: both made afresh.
   onChange(ctx, () => (pastDays.clear(), read.forget()));
-  contractRoute(app, ROUTES.adminOverview, () => read(), requireAdmin(ctx));
+  // Who is online is read as it stands (session 323: held with the rest for half a minute, it said one online
+  // while Live said no one).
+  contractRoute(
+    app,
+    ROUTES.adminOverview,
+    () => {
+      const o = read();
+      return { ...o, players: { ...o.players, online: onlineNow() } };
+    },
+    requireAdmin(ctx),
+  );
+
+  /** Players with the game open, as Live counts them: never the console's own account. */
+  function onlineNow(): number {
+    const ids = ctx.live.players();
+    if (!ids.length) return 0;
+    return ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(inArray(accounts.id, ids), eq(accounts.role, 'player')))
+      .all().length;
+  }
 
   function overviewOf(): AdminOverviewResponse {
     const now = ctx.config.now();

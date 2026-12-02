@@ -192,7 +192,9 @@ export function castles(
   // Each battle's numbers as the engine has them at these castles, so the accounts read as this stage's.
   const fight = (att: E.Side, def: E.Side, roll: number) => {
     const f = E.combatRatio(att, def, roll);
-    return { attack: Math.round(f.attack), defense: Math.round(f.defense), r: Math.round(f.r * 100) / 100 };
+    // The day's fortune from the roll that made the ratio, as the game writes it (session 323: written by hand,
+    // an account said "+2% to the attack" beside a ratio the roll had cut by 8%).
+    return { ...E.battleAccount(f.attack, f.defense, f.r), r: Math.round(f.r * 100) / 100 };
   };
   const attack = E.castleSide(mine, now, 'attack');
   const out = fight(attack, E.castleSide(rival, now, 'defense'), 0.9);
@@ -208,7 +210,6 @@ export function castles(
     fortress: E.fortressAt(10).id,
     won: true,
     ...fight(attack, E.fortressSide(10), 0.7),
-    fortune: 0.032,
     formation: [30, 25, 45],
     marks: 14,
     drillXp: {},
@@ -218,7 +219,6 @@ export function castles(
     merc: { ...pick(merc), n: 0 },
     outcome: 'decisive',
     ...fight(attack, E.mercenarySide(merc), 0.8),
-    fortune: -0.041,
     formation: [30, 25, 45],
     gold: 96_000,
     marks: 10,
@@ -241,20 +241,21 @@ export function castles(
     foe: ids.rival,
     outcome: out.r >= 1.25 ? 'decisive' : 'graze',
     ...out,
-    fortune: 0.019,
     formation: [30, 25, 45],
     gold: RAIDED,
     marks: 14,
     fee,
   });
+  // Its outcome as its numbers have it (session 323: written "repelled" beside an attack over defence of
+  // 1.03, past the breach, so the account read "Held" over a ratio that breaches).
+  const backOutcome = back.r >= 1.25 ? 'decisive' : back.r >= 1 ? 'graze' : 'repelled';
   log(2, 'siegeIn', {
     foe: ids.rival,
-    outcome: 'repelled',
+    outcome: backOutcome,
     ...back,
-    fortune: 0.02,
     formation: [20, 35, 45],
     walls: 82,
-    raided: 0,
+    raided: backOutcome === 'repelled' ? 0 : Math.round(RAIDED / 3),
     marks: 4,
     truce: false,
   });
@@ -267,7 +268,6 @@ export function castles(
   theirs(5, 'siegeIn', {
     outcome: out.r >= 1.25 ? 'decisive' : 'graze',
     ...out,
-    fortune: 0.019,
     formation: [30, 25, 45],
     walls: 61,
     raided: RAIDED,
@@ -275,11 +275,10 @@ export function castles(
     truce: false,
   });
   theirs(2, 'siegeOut', {
-    outcome: 'repelled',
+    outcome: backOutcome,
     ...back,
-    fortune: 0.02,
     formation: [20, 35, 45],
-    gold: 0,
+    gold: backOutcome === 'repelled' ? 0 : Math.round(RAIDED / 3),
     marks: 0,
     fee: 0,
   });

@@ -67,6 +67,13 @@ export function measurePage(): Measured {
         break;
       }
     }
+    // A row's words keep to their column: a pill or a name running past it lies under the row's buttons
+    // (session 323: "Away from your lanes: a larger cache" ran under a goal's Start on a 320 px phone).
+    const main = el.closest('[data-part="main"]');
+    if (main && main !== el) {
+      const mr = main.getBoundingClientRect();
+      if (r.width > 0 && r.right > mr.right + 1) problems.push(`${describe(el)} runs past its row's words`);
+    }
     // A strip that scrolls sideways hides part of itself on a phone; only a box marked to scroll (a
     // wide table) may. Everything else is laid out to fit.
     if (
