@@ -90,4 +90,20 @@ describe('a lane told to smelt, then forge', () => {
     expect(state.lanes.artisan.stopped?.reason).toEqual({ code: 'outOfInputs', detail: { item: 'pine-logs' } });
     expect(events.filter((e) => e.type === 'laneStopped')).toHaveLength(1);
   });
+
+  // Session 319: stopping on a feeder's Next for something the feeder does not make (session 318) left whatever
+  // was queued after it stranded, a lane stopped with work to come that nothing would start.
+  it('goes on to what is queued after a Next stopped for want of something the feeder does not make', () => {
+    let s = run({ ...newState(319, T0), items: { 'copper-ore': 500, 'pine-logs': 1 } }, T0, {
+      type: 'start',
+      lane: 'artisan',
+      action: A.bar,
+    });
+    s = run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.staff, feeds: true });
+    s = run(s, T0, { type: 'queueNext', lane: 'artisan', action: A.sword });
+    const { state } = engine.advance(s, T0 + HOUR, rng);
+    expect(state.items['copper-staff']).toBe(1);
+    expect(state.items['copper-sword'] ?? 0).toBeGreaterThan(0);
+    expect(state.lanes.artisan.current === null && state.lanes.artisan.next !== null).toBe(false);
+  });
 });

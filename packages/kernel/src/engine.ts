@@ -1,5 +1,6 @@
 // advance(state, now, rng) → { state, events }: lanes run in time order, one completion at a time,
 // so advancing a to b to c gives exactly what a to c gives. The input state is never changed.
+import { chainOf } from './chain.ts';
 import { logFire } from './fire-log.ts';
 import type { Command } from './commands.ts';
 import { isNotable, type GameEvent } from './events.ts';
@@ -110,12 +111,7 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     return null;
   }
 
-  /** Whether a lane's feeder makes what a stop ran out of (session 318), so turning back to it helps: never a
-   *  stop for anything else, nor a feeder that does not say what it makes. */
-  function feeds(feeder: ActionRef, why: StopReason): boolean {
-    const item = why.code === 'outOfInputs' ? why.detail?.item : undefined;
-    return typeof item === 'string' && !!registry(feeder)?.makes?.includes(item);
-  }
+  const { feeds, startQueue } = chainOf(registry, begin);
 
   /** Stops a lane with a reason, then starts what it has to come: Next, or if Next cannot start, the next of the
    *  rest that can (session 240), each refused said as a stop. A lane that ran dry and handed over to its Next keeps
@@ -134,18 +130,19 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     const quiet = !!l.current?.waited && why.code === 'outOfInputs';
     const was = l.current;
     l.current = null;
-    // Out of what its feeder makes, with nothing to come, the lane turns to the feeder at once, what ran dry
-    // queued again behind it (session 317): it has not stopped, so nothing is said.
+    // Out of what its feeder makes, the lane turns to the feeder at once, what ran dry next and any other work to
+    // come behind it (session 317; session 319: with work to come it took what ran dry for its feeder, and stood
+    // stopped): it has not stopped, so nothing is said.
+    const toCome = queueOf(l);
     if (
-      why.code === 'outOfInputs' &&
       action &&
       l.feeder &&
-      !l.next &&
+      toCome.length < QUEUE &&
       feeds(l.feeder, why) &&
       !begin(s, lane, l.feeder, at, rng, events)
     ) {
       if (was?.waited) l.current!.waited = true;
-      setQueue(l, [action]);
+      setQueue(l, [action, ...toCome]);
       return;
     }
     l.stopped = action ? { reason: why, at, action } : { reason: why, at };
@@ -154,17 +151,7 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     setQueue(l, []);
     if (why.code !== 'outOfInputs') delete l.feeder;
     else if (action && queue.length) l.feeder = action;
-    for (const [i, next] of queue.entries()) {
-      const refused = begin(s, lane, next, at, rng, events);
-      if (!refused) {
-        if (quiet) l.current!.waited = true;
-        else events.push({ type: 'nextStarted', at, lane, action: next });
-        setQueue(l, queue.slice(i + 1));
-        return;
-      }
-      l.stopped = { reason: refused, at, action: next };
-      if (!quiet) events.push({ type: 'laneStopped', at, lane, action: next, reason: refused });
-    }
+    startQueue(s, lane, queue, quiet, at, rng, events);
   }
 
   /** The earliest thing due on any lane at or before the limit; ties go to the earlier lane. */
@@ -230,12 +217,15 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
         const next = l.next;
         const short = begin(s, lane, next, at, rng, events);
         if (!short || !feeds(l.feeder, short)) {
-          setQueue(l, queueOf(l).slice(1));
+          const rest = queueOf(l).slice(1);
+          setQueue(l, rest);
           // The Next lacks what this does not make (a staff out of logs): the lane stops on it, said once, to wait
-          // for what it lacks, where it smelted every bar the ore allowed (session 318).
+          // for what it lacks, where it smelted every bar the ore allowed (session 318), and goes on to what is
+          // queued after it (session 319: it stood stopped with them, as nothing starts a lane with work to come).
           if (short) {
             l.stopped = { reason: short, at, action: next };
             if (!run.waited) events.push({ type: 'laneStopped', at, lane, action: next, reason: short });
+            startQueue(s, lane, rest, !!run.waited, at, rng, events);
           } else if (run.waited) l.current!.waited = true;
           wake(s, at, rng, events);
           continue;
