@@ -1,0 +1,163 @@
+// The game over HTTP under random play (session 326). The routes' random play (packages/features) runs the rules
+// alone; here three players press every game command, feature route and castle action through the real server,
+// with the realm's boss, the season's work, cheers and gifts mirrored into their saves as the server keeps them,
+// and the clock moving in jumps of up to a day. After each press: no server fault, every save reads back with
+// nothing to mend, and what the server counts from the saves' own events (strikes on the realm's boss, gold and
+// materials given to the realm's work) is what those events said.
+import { XP_TABLE } from '@idle-clash/content';
+import { allSkills, FEATURES } from '@idle-clash/features';
+import type { GameEvent } from '@idle-clash/kernel';
+import { describe, expect, it } from 'vitest';
+import { post, server, signUp, type TestServer } from './helpers.ts';
+
+const H = 3_600_000;
+const ITEMS = FEATURES.flatMap((f) => (f.content.items ?? []).map((i) => i.id));
+// Every action a lane can run: a feature's own and the expeditions' (a run, a boss, the realm's, the Deep).
+const ACTIONS = FEATURES.flatMap((f) => Object.keys(f.rules).map((id) => ({ feature: f.id, id })));
+const LANES = ['gathering', 'gathering2', 'artisan', 'combat'];
+const ROUTES = FEATURES.flatMap((f) => Object.entries(f.routes).map(([name, route]) => ({ f: f.id, name, route })));
+
+function generator(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+describe('the game over HTTP under random play', () => {
+  it('never faults, keeps every save sound and counts the realm as its events said', async () => {
+    const s: TestServer = await server();
+    // In the first season, its work standing, the realm's boss of the week up.
+    s.clock.now = Date.UTC(2026, 10, 12, 9);
+    const rand = generator(Number(process.env.SEED ?? 326));
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)];
+    const players: { cookie: string; id: string; name: string }[] = [];
+    for (const [i, name] of ['Ashwin', 'Bryony', 'Cadell', 'Dunmore'].entries()) {
+      const cookie = await signUp(s, name);
+      const me = JSON.parse((await s.app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).body) as {
+        player: { id: string };
+      };
+      const id = me.player.id;
+      const saved = s.ctx.store.read(id, s.clock.now)!;
+      const level = [40, 80, 99, 60][i];
+      const state = {
+        ...saved.doc.state,
+        skills: Object.fromEntries(allSkills().map((k) => [k, { xp: XP_TABLE[level] }])),
+        items: { ...Object.fromEntries(ITEMS.map((it) => [it, 30])), gold: 60_000_000 },
+      };
+      s.ctx.store.write(id, { ...saved.doc, state }, saved.rev, s.clock.now);
+      players.push({ cookie, id, name });
+      // Accounts made a week apart, so gifts may pass between them (session 254).
+      s.clock.now += 8 * 24 * H;
+    }
+
+    const value = (key: string, example: unknown): unknown => {
+      switch (key) {
+        case 'item':
+          return pick([...ITEMS, 'gold', 'no-such-item']);
+        case 'count':
+          return pick([1, 3, 50, 1_000]);
+        case 'action':
+          return pick(ACTIONS);
+        case 'gold':
+          return pick([0, 1, 1_000, 2_500_000]);
+        case 'lots':
+          return pick([1, 3, 1_000]);
+        case 'region':
+          return pick(['march', 'fen', 'peaks']);
+        case 'hours':
+          return pick([1, 2, 8]);
+        case 'level':
+          return pick([0, 1, 2, 10]);
+        case 'on':
+          return rand() < 0.5;
+        default:
+          return example;
+      }
+    };
+    // Strikes and gifts each player's events told, by player: a deleted account's go with it.
+    const strikes = new Map<string, number>();
+    const given = new Map<string, number>();
+    const add = (m: Map<string, number>, id: string, n: number) => m.set(id, (m.get(id) ?? 0) + n);
+    const hear = (player: string, events: readonly GameEvent[]) => {
+      for (const e of events) {
+        if (e.type === 'realmFought' && e.won) add(strikes, player, 1);
+        if (e.type === 'realmGiven') add(given, player, e.worth);
+      }
+    };
+    const sum = (m: Map<string, number>) => players.reduce((n, p) => n + (m.get(p.id) ?? 0), 0);
+
+    // What every change announced, as the page's live channel hears it (a castle press's answer carries none).
+    const publish = s.ctx.live.publish.bind(s.ctx.live);
+    s.ctx.live.publish = (player, message) => {
+      if (message.type === 'events') hear(player, message.events);
+      publish(player, message);
+    };
+    const names: string[] = [];
+    let n = 0;
+    for (let step = 0; step < Number(process.env.STEPS ?? 900); step++) {
+      s.clock.now += rand() < 0.1 ? Math.floor(rand() * 24 * H) : Math.floor(rand() * 20 * 60_000);
+      // Halfway, one player deletes their account: the others go on cheering, gifting and reading notices that
+      // named them.
+      if (step === Math.floor(Number(process.env.STEPS ?? 900) / 2)) {
+        const gone = players.pop()!;
+        const r = await post(
+          s,
+          '/api/account/delete',
+          { password: 'a long enough secret', confirm: true },
+          gone.cookie,
+        );
+        expect(r.statusCode).toBeLessThan(300);
+        names.push(gone.name);
+      }
+      const me = pick(players);
+      const other = pick(players.filter((p) => p !== me));
+      const kind = rand();
+      let res;
+      if (kind < 0.35) {
+        const r = pick(ROUTES);
+        const example = (r.route.example ?? {}) as Record<string, unknown>;
+        const input = Object.fromEntries(Object.entries(example).map(([k, v]) => [k, value(k, v)]));
+        res = await post(s, `/api/f/${r.f}/${r.name}`, { requestId: `req-fz-${++n}`, input }, me.cookie);
+      } else if (kind < 0.75) {
+        const command = pick([
+          { type: 'start', lane: 'combat', action: { feature: 'expeditions', id: 'realm' } },
+          { type: 'start', lane: pick(LANES), action: pick(ACTIONS) },
+          { type: 'queueNext', lane: pick(LANES), action: pick(ACTIONS) },
+          { type: 'stop', lane: pick(LANES) },
+          { type: 'stoke' },
+        ]);
+        res = await post(s, '/api/game/command', { requestId: `req-fz-${++n}`, command }, me.cookie);
+      } else if (kind < 0.85) {
+        res = await post(
+          s,
+          '/api/castle/act',
+          { requestId: `req-fz-${++n}`, action: pick([{ type: 'callToArms' }, { type: 'edict', edict: 'harvest' }]) },
+          me.cookie,
+        );
+        if (res.statusCode === 404 || res.statusCode === 409)
+          res = await post(s, '/api/castle/open', { requestId: `req-fz-${++n}` }, me.cookie);
+      } else if (kind < 0.92) {
+        res = await post(s, `/api/${pick(['cheer', 'gift'])}`, { name: pick([other.name, ...names]) }, me.cookie);
+      } else {
+        const url = pick(['/api/game', '/api/notices', '/api/hiscores', '/api/profile']);
+        res =
+          url === '/api/profile'
+            ? await post(s, url, { name: pick([other.name, ...names]) }, me.cookie)
+            : await s.app.inject({ method: 'GET', url, headers: { cookie: me.cookie } });
+      }
+      expect(res.statusCode, `step ${step}: ${res.body.slice(0, 300)}`).toBeLessThan(500);
+      for (const p of players) expect(s.ctx.store.read(p.id, s.clock.now)!.repairs, `step ${step}`).toEqual([]);
+    }
+    const counted = s.ctx.store.sqlite.prepare('select coalesce(sum(strikes), 0) n from realm_strikes').get() as {
+      n: number;
+    };
+    expect(counted.n).toBe(sum(strikes));
+    const gifts = s.ctx.store.sqlite.prepare('select coalesce(sum(worth), 0) n from realm_work_gifts').get() as {
+      n: number;
+    };
+    expect(gifts.n).toBe(sum(given));
+  }, 300_000);
+});

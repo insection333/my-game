@@ -18,8 +18,8 @@ export function Rivals({
   you: HiscoreRow | null;
   near: { above: HiscoreRow | null; below: HiscoreRow | null } | undefined;
 }) {
-  const { state } = useGame();
-  const lines = rivalLines(ladder, you, near, state);
+  const { state, now } = useGame();
+  const lines = rivalLines(ladder, you, near, state, now);
   if (!lines.length) return null;
   return (
     <ul className={s.rivals} data-slot="hiscores.rivals" aria-label={t('rival.title')}>

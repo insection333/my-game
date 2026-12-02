@@ -3,7 +3,8 @@
 // shared catalog and foes from shared/combat, so goals name no feature's code.
 import { MASTERY_STEPS } from '@idle-clash/content';
 import type { ActionRef, State } from '@idle-clash/kernel';
-import { itemOf, skillActions } from './catalog.ts';
+import { findsIn, itemOf, skillActions } from './catalog.ts';
+import { xpBonusPct } from './complete.ts';
 import { FOES } from './combat/data.ts';
 import { oddsFor } from './combat/odds.ts';
 import { fighterOf } from './combat/state.ts';
@@ -84,6 +85,13 @@ export function bestIn(list: readonly Pace[], skill: string): Pace | undefined {
   return list
     .filter((p) => p.skill === skill)
     .reduce<Pace | undefined>((a, b) => (!a || b.xpEach / b.secondsEach > a.xpEach / a.secondsEach ? b : a), undefined);
+}
+
+/** XP a second at a pace with the player's lasting gains on its skill (marks, relic, steading, edict, Path,
+ *  season; not the fire), as the day's goal and the week's are sized (session 326: the rivals' gap took the
+ *  bare rate, saying a veteran's gap a third longer than their own work would close it). */
+export function lastingRate(state: State, p: Pace, now: number): number {
+  return (p.xpEach * (1 + xpBonusPct(state, p.skill, findsIn(p.skill), now, 0, false) / 100)) / p.secondsEach;
 }
 
 /** A round sum: a few significant figures, as rewards are said. */

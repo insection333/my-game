@@ -49,7 +49,7 @@ export { isOpen, openedWords, OPENINGS } from './shared/openings.ts';
 export { seasonAt, TWISTS } from './shared/season.ts';
 export { REALM_WORK, realmWorkIn, type RealmWorkMirror } from './shared/realm-work.ts';
 export { realmWorkName, realmWorkWords } from './shared/realm-work-words.ts';
-export { paces, bestIn, type Pace } from './shared/pace.ts';
+export { paces, bestIn, lastingRate, type Pace } from './shared/pace.ts';
 export { goalsOf } from './goals/state.ts';
 export type {
   DeedCategory,

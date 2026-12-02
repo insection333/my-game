@@ -84,6 +84,22 @@ describe("the realm's boss of the week", () => {
     });
   });
 
+  it('pays a share in gold however the striker is armed when they take it (session 326)', () => {
+    // A weapon taken off since the strike (Fight as, Sell old gear) left no fighter to measure, and the share
+    // paid nothing but its marks; and its words named "The realm's" in the middle of a sentence.
+    const owed = { week: weekOf(T0), boss: realmBossIn(weekOf(T0)).id };
+    const armed = told(fighterAt('fen', 3), { fell: true, owed });
+    const bare: State = {
+      ...armed,
+      features: { ...armed.features, combat: { ...(armed.features.combat as object), worn: {} } },
+    };
+    const r = expeditions.routes.share.run(bare, {}, T0);
+    expect(r.result).toEqual({ ok: true });
+    expect(r.state.items.gold ?? 0).toBeGreaterThan(bare.items.gold ?? 0);
+    const e = r.events!.find((x) => x.type === 'realmShare')!;
+    expect(realmWords(e as never).title).toMatch(/^Your share of the realm's /);
+  });
+
   it("says when a fallen boss's successor comes in the player's own clock, not on Monday (session 183)", () => {
     const view = realmView(told(fighterAt('fen', 3), { fell: true }), T0)!;
     expect(view.note).not.toMatch(/Monday/);

@@ -22,6 +22,7 @@ import {
   REALM_SHARE_STRIKES,
   realmBossIn,
   realmFoe,
+  realmShareFoe,
   realmOf,
   weekEnds,
   weekOf,
@@ -100,8 +101,7 @@ export function takeShare(state: State, now: number): { state: State; result: Sh
   const part = realmPart(e);
   if (!owed || taken(part.claimed, owed.week)) return { state, result: { ok: false, reason: 'none' }, events: [] };
   const out = structuredClone(state);
-  const foe = realmFoe(out, now);
-  const gold = (foe?.gold ?? 0) * REALM_SHARE_STRIKES;
+  const gold = realmShareFoe(out, now).gold * REALM_SHARE_STRIKES;
   give(out, 'gold', gold);
   setExpeditions(out, {
     ...e,
