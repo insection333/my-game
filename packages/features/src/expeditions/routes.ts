@@ -21,11 +21,10 @@ export function setOut(state: State, region: Region, hours: Hours, road: string)
   if (!route) return no(state, { ok: false, reason: 'noFoes' });
   if (!route.roads.includes(road)) return no(state, { ok: false, reason: 'noRoad' });
   const out = structuredClone(state);
-  const twists = [...new Set([...e.twists, ...route.twists])];
+  // Its twists are met once it fights (rules.ts), not as it is laid down (session 320).
   setExpeditions(out, {
     ...e,
     drawn: e.drawn + 1,
-    twists,
     run: { ...route, seq: e.drawn, road, at: 0, marks: 0, cleared: 0, finds: [] },
     last: null,
   });
