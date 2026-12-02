@@ -3,8 +3,8 @@
 // player giving gold and materials of any tier (their price), in five stages. Contributions are not a ladder:
 // every giver shares the finished work alike, as the realm's boss's strikers do. The server counts the gifts
 // (each save's `realmGiven` events) and writes how the work stands into each save before the engine runs, as it
-// does the realm's boss; the work asks a share for each player who gave the season before, so a realm of one
-// can finish it. Gold in year two piled up with nothing to buy; this is where it goes, together.
+// does the realm's boss; the work asks a share for each player who gave 1M or more the season before, so a
+// realm of one can finish it. Gold in year two piled up with nothing to buy; this is where it goes, together.
 import type { State } from '@idle-clash/kernel';
 import { z } from 'zod';
 import { partReader } from './part.ts';
@@ -14,6 +14,9 @@ export const REALM_WORK = {
   /** The worth asked for each player who gave the season before, and the least asked of any realm. */
   PER_GIVER: 40_000_000,
   LEAST: 40_000_000,
+  /** What a player's gifts must reach to count among a season's givers for the next work's share (session 321:
+   *  a coin given made a share of 40M). */
+  COUNTED: 1_000_000,
 } as const;
 
 export const REALM_WORKS = ['beacon', 'bridge', 'great-hall'] as const;

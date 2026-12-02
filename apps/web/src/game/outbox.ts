@@ -40,8 +40,9 @@ export function outbox(deps: Deps): Outbox {
   const wait = <T>(go: () => Promise<T>) =>
     new Promise<T | null>((done) => queue.push({ go, done: done as (r: unknown) => void, at: deps.now() }));
 
-  /** Sends what waits, in order, until it is all sent or the server is out of reach again. */
-  async function drain() {
+  /** Sends what waits, in order, until it is all sent or the server is out of reach again (said unless quiet:
+   *  the first tries again come before "Reconnecting"). */
+  async function drain(quiet = false) {
     while (queue.length) {
       const w = queue[0];
       if (deps.now() - w.at > KEEP_UNSENT_MS) {
@@ -56,7 +57,7 @@ export function outbox(deps: Deps): Outbox {
         w.done(answer);
       } catch (err) {
         if (unreachable(err)) {
-          deps.connected(false);
+          if (!quiet) deps.connected(false);
           return;
         }
         queue.shift();
@@ -64,6 +65,31 @@ export function outbox(deps: Deps): Outbox {
         w.done(null);
       }
     }
+  }
+
+  function flush(quiet = false): Promise<void> {
+    // Asked again while sending (the server came back mid-way): runs once more when this one ends.
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        await drain(quiet);
+      } while (again);
+      if (!queue.length) reloadIfWaiting();
+    })().finally(() => (running = null));
+    return running;
+  }
+
+  /** Two more quick tries after a pause each, then the server is said to be out of reach. */
+  async function retry() {
+    for (let attempt = 0; attempt < 2 && queue.length; attempt++) {
+      await deps.pause(500 * 2 ** attempt);
+      await flush(true);
+    }
+    if (queue.length) deps.connected(false);
   }
 
   return {
@@ -76,37 +102,20 @@ export function outbox(deps: Deps): Outbox {
         void this.flush();
         return after;
       }
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const answer = await go();
-          deps.connected(true);
-          return answer;
-        } catch (err) {
-          if (deps.handled(err) || !unreachable(err)) return null;
-          if (attempt === 2) {
-            deps.connected(false);
-            return wait(go);
-          }
-          await deps.pause(500 * 2 ** attempt);
-        }
+      try {
+        const answer = await go();
+        deps.connected(true);
+        return answer;
+      } catch (err) {
+        if (deps.handled(err) || !unreachable(err)) return null;
       }
-      return null;
+      // It takes its place in line at once and is tried again from there (session 321: tried again out of the
+      // line, a press made in the pause, as the server came back, went ahead of it).
+      const after = wait(go);
+      void retry();
+      return after;
     },
-    flush() {
-      // Asked again while sending (the server came back mid-way): runs once more when this one ends.
-      if (running) {
-        again = true;
-        return running;
-      }
-      running = (async () => {
-        do {
-          again = false;
-          await drain();
-        } while (again);
-        if (!queue.length) reloadIfWaiting();
-      })().finally(() => (running = null));
-      return running;
-    },
+    flush: () => flush(),
     drop() {
       const all = queue;
       queue = [];

@@ -1,5 +1,6 @@
 // Giving to the realm's work (session 218; its numbers in shared/realm-work.ts): gold, or all of a material
-// held but the pedlar's lot of the day, at its price, never one locked in the Storehouse; refused once the season's work stands finished. The server counts what is given.
+// held but the pedlar's lot of the day, at its price, never one locked in the Storehouse, and never more than
+// the work still needs; refused once the season's work stands finished. The server counts what is given.
 import { countOf, take, type GameEvent, type State } from '@idle-clash/kernel';
 import { itemOf } from '../shared/catalog.ts';
 import { pedlarKeeps } from '../shared/pedlar-lots.ts';
@@ -28,15 +29,19 @@ export function give(state: State, gift: { gold?: number; item?: string }, now: 
   if (!season) return no('noSeason');
   const m = realmWorkOf(state);
   if (m && m.season === season.number && m.given >= m.needed) return no('finished');
-  const gold = gift.gold ?? 0;
+  // What the work still needs (session 321: a gift past it was taken and lost); no cap without the server's word.
+  const left = m && m.season === season.number ? m.needed - m.given : Infinity;
+  const asked = gift.gold ?? 0;
   const item = gift.item ?? null;
   if (item !== null && !givable(item)) return no('notMaterial');
   // A material locked in the Storehouse is kept (session 264: Give all gave the whole of it).
   if (item !== null && isLocked(state, item)) return no('locked');
   // The pedlar's lot of the day is kept back (session 226): Give all gives the rest.
-  const count = item ? countOf(state, item) - pedlarKeeps(state, now, item) : 0;
-  if (gold <= 0 && count <= 0) return no('nothing');
-  if (gold > countOf(state, 'gold')) return no('short');
+  const spare = item ? countOf(state, item) - pedlarKeeps(state, now, item) : 0;
+  if (asked <= 0 && spare <= 0) return no('nothing');
+  if (asked > countOf(state, 'gold')) return no('short');
+  const gold = Math.min(asked, left);
+  const count = item ? Math.min(spare, Math.ceil((left - gold) / itemOf(item)!.value)) : 0;
   const out = structuredClone(state);
   if (gold > 0) take(out, 'gold', gold);
   if (item && count > 0) take(out, item, count);

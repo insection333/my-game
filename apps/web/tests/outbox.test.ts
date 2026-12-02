@@ -58,3 +58,24 @@ describe('a change the server could not hear', () => {
     expect(b.waiting).toBe(0);
   });
 });
+
+// Session 321: a press that could not get through was tried again after a pause, out of the line, so a press
+// made in that pause, as the server came back, went ahead of it: Next landed before the Start it followed.
+describe('a press made while an earlier one is tried again', () => {
+  it('waits behind it', async () => {
+    let release = () => undefined as void;
+    const paused = new Promise<void>((r) => (release = r));
+    const b = outbox({ connected: () => undefined, handled: () => false, now: () => 0, pause: () => paused });
+    let up = false;
+    const sent: string[] = [];
+    const go = (name: string) => () => (up ? Promise.resolve((sent.push(name), name)) : Promise.reject(down()));
+    const first = b.send(go('start'));
+    await new Promise((r) => setTimeout(r, 0));
+    up = true;
+    const second = b.send(go('next'));
+    release();
+    expect(await first).toBe('start');
+    expect(await second).toBe('next');
+    expect(sent).toEqual(['start', 'next']);
+  });
+});

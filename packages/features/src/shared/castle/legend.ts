@@ -7,7 +7,7 @@
 // work and a castle grown in the season. Measured against might, not rating, it asks the same of a lord a
 // month in as of one two years in. Each chamber pays war marks; the last makes it taken, a deed and, at three
 // seasons, a banner. Pure.
-import { ECONOMY, FORTRESSES, RECOVERY, SINKS, TRAPS, UNIT_IDS, type UnitId } from '@idle-clash/content';
+import { ECONOMY, FORTRESSES, RECOVERY, RELICS, SINKS, TRAPS, UNIT_IDS, type UnitId } from '@idle-clash/content';
 import type { Castle } from './castle.ts';
 import { attackPower, castleSide, combatRatio, defensePower, type Side } from './combat.ts';
 import { lift, modifiers, noModifiers } from './effects.ts';
@@ -74,7 +74,11 @@ const orderOf = (season: number): number[] =>
 /** A castle's might: its attack in even shares, unwounded, against an even defence with no trap. Every
  *  effect it fights with counts (relics, studies, tempers, drill), as in a battle. */
 export function mightOf(c: Castle, now: number): number {
-  const att = { ...castleSide(c, now, 'attack'), shares: EVEN, wounded: 0 };
+  // Every attack relic owned counts as worn (session 321): a relic is worn or taken off for nothing, so one taken
+  // off for the season's first assault, where the measure is fixed, made every chamber of it weaker.
+  const attack = RELICS.filter((r) => r.perLevel.kind === 'attack' && Object.hasOwn(c.relics, r.id)).map((r) => r.id);
+  const fielded = { ...c, equippedRelics: [...new Set([...c.equippedRelics, ...attack])] };
+  const att = { ...castleSide(fielded, now, 'attack'), shares: EVEN, wounded: 0 };
   return attackPower(att, plain([1, 1, 1], EVEN, 0));
 }
 
