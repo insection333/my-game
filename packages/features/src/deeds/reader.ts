@@ -1,12 +1,12 @@
 // What deeds measure, read from the save once per look: levels, work done, mastery, foes defeated,
 // finds, gear worn, the fire, gold and the Storehouse. Each reading is worked out at most once per
 // Reader, so checking every deed costs about as much as checking one family.
-import { masteryStep } from '@idle-clash/content';
 import { countOf, LANE_IDS, type State } from '@idle-clash/kernel';
 import { allFinds, itemOf, skillActions } from '../shared/catalog.ts';
+import { doneCount } from '../shared/given.ts';
 import { FOES } from '../shared/combat/data.ts';
 import { wornIn } from '../shared/combat/state.ts';
-import { skillLevel } from '../shared/skill.ts';
+import { masteryOf, skillLevel } from '../shared/skill.ts';
 import { allSkills } from '../shared/standing.ts';
 import { capacity, slotsUsed } from '../shared/storehouse.ts';
 import { BOSSES, TWISTS } from '../shared/expeditions/data.ts';
@@ -43,7 +43,9 @@ export class Reader {
     return n;
   }
 
-  private done = (key: string) => (Object.hasOwn(this.state.mastery, key) ? this.state.mastery[key] : 0);
+  /** The times an action was done, not the completions a Rare find gave it (session 324: three torn banners
+   *  slew 1,500 orc raiders for the deeds, the career and a region overcome). */
+  private done = (key: string) => doneCount(this.state, key);
 
   level = (skill: string) => this.once(`level:${skill}`, () => skillLevel(this.state, skill));
   /** A companion joined (1) or not (0), and how many have (session 179). */
@@ -82,12 +84,15 @@ export class Reader {
       const s = skillActions().find((x) => x.skill === row);
       const keys =
         row === 'combat' ? FOES.map((f) => `combat:${f.id}`) : (s?.actions.map((a) => `${s.feature}:${a.id}`) ?? []);
-      return Math.max(0, ...keys.map((k) => masteryStep(this.done(k))));
+      return Math.max(0, ...keys.map((k) => masteryOf(this.state, k)));
     });
 
   /** How many actions have reached a mastery step. */
   mastered = (step: number) =>
-    this.once(`mastered:${step}`, () => Object.values(this.state.mastery).filter((n) => masteryStep(n) >= step).length);
+    this.once(
+      `mastered:${step}`,
+      () => Object.keys(this.state.mastery).filter((k) => masteryOf(this.state, k) >= step).length,
+    );
 
   defeats = (foe: string) => this.done(`combat:${foe}`);
   allDefeats = () => this.once('defeats', () => FOES.reduce((n, f) => n + this.defeats(f.id), 0));

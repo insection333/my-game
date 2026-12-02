@@ -1,13 +1,14 @@
 // The player's pace (shared since session 191, as the quartermaster pays by it too), as goals size themselves by it (GAME_DESIGN.md section 11): for every action open
 // now, the seconds one completion takes, the gold it brings and the XP it earns. Skills come from the
 // shared catalog and foes from shared/combat, so goals name no feature's code.
-import { masteryStep, MASTERY_STEPS } from '@idle-clash/content';
+import { MASTERY_STEPS } from '@idle-clash/content';
 import type { ActionRef, State } from '@idle-clash/kernel';
 import { itemOf, skillActions } from './catalog.ts';
 import { FOES } from './combat/data.ts';
 import { oddsFor } from './combat/odds.ts';
 import { fighterOf } from './combat/state.ts';
-import { actionModifiers, skillLevel } from './skill.ts';
+import { doneCount } from './given.ts';
+import { actionModifiers, completionsFor, masteryOf, skillLevel } from './skill.ts';
 
 export interface Pace {
   action: ActionRef;
@@ -19,6 +20,8 @@ export interface Pace {
   xpEach: number;
   /** Completions so far (mastery counts them), and the next mastery step's count. */
   done: number;
+  /** The times it was done, without what Rare finds gave (a count goal's base, session 324). */
+  work: number;
   nextStep: { step: number; at: number } | null;
 }
 
@@ -27,8 +30,13 @@ const value = (list: readonly { item: string; count: number }[] | undefined) =>
 
 function doneOf(state: State, key: string) {
   const done = Object.hasOwn(state.mastery, key) ? state.mastery[key] : 0;
-  const step = masteryStep(done);
-  return { done, nextStep: step < MASTERY_STEPS.length ? { step: step + 1, at: MASTERY_STEPS[step] } : null };
+  const step = masteryOf(state, key);
+  return {
+    done,
+    work: doneCount(state, key),
+    nextStep:
+      step < MASTERY_STEPS.length ? { step: step + 1, at: completionsFor(state, key, MASTERY_STEPS[step]) } : null,
+  };
 }
 
 /** Every action open to the player now, with its pace. Foes count only when Easy or Fair. */

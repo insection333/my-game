@@ -205,6 +205,8 @@ export function skillSlots(def: SkillDef): Record<string, SlotFill> {
         const food = a.gives.map((g) => itemOf(g.item)?.heals).find((h) => h !== undefined);
         const seconds = a.seconds / (1 + m.speed / 100);
         const step = actionMastery(state, ladder, skill, feature, a.id);
+        // Completions count for more with the skill's gain, as the step does (session 324).
+        const gainOf = 1 + m.masteryGain / 100;
         const done = Object.hasOwn(state.mastery, `${feature}:${a.id}`) ? state.mastery[`${feature}:${a.id}`] : 0;
         const [from, to] = [MASTERY_STEPS[step - 1] ?? 0, MASTERY_STEPS[step] ?? 0];
         return {
@@ -242,7 +244,7 @@ export function skillSlots(def: SkillDef): Record<string, SlotFill> {
           luck: (a.findMultiple ?? 1) >= 2 ? t('action.luck') : null,
           mastery: t('mastery.step', { step: fmt.int(step) }),
           masteryStep: step,
-          masteryProgress: to ? Math.min(1, (done - from) / (to - from)) : 1,
+          masteryProgress: to ? Math.min(1, Math.max(0, (done * gainOf - from) / (to - from))) : 1,
         };
       });
     },

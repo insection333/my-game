@@ -9,6 +9,7 @@ import { countOf, seeded, type State } from '@idle-clash/kernel';
 import { allFinds, foods, itemOf, skillActions } from './catalog.ts';
 import { FOODS } from './combat/data.ts';
 import { dayOf, handedToday } from './pedlar.ts';
+import { doneCount } from './given.ts';
 import { skillLevel } from './skill.ts';
 import { isOpen } from './openings.ts';
 
@@ -24,7 +25,7 @@ const GATHERING = ['woodcutting', 'mining', 'fishing', 'runecraft'];
 const OLDER = 20;
 
 /** Whether the player has done an action: its mastery counts every completion. */
-const done = (state: State, feature: string, id: string) => (state.mastery[`${feature}:${id}`] ?? 0) > 0;
+const done = (state: State, feature: string, id: string) => doneCount(state, `${feature}:${id}`) > 0;
 
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 

@@ -2,11 +2,12 @@
 // minutes of the player's pace in one lane (the lanes' own work first, since session 18) and paying about 10 minutes of that lane's gold; a daily
 // goal of about 40 minutes of play paying about an hour's gold; and milestones. Choices are drawn from
 // the save's seed and a count, so the server and the page make the same goal.
-import { masteryStep } from '@idle-clash/content';
 import { countOf, LANE_IDS, seeded, xpOf, type State } from '@idle-clash/kernel';
 import { findsIn, skillActions } from '../shared/catalog.ts';
 import { styleOf } from '../shared/combat/state.ts';
 import { xpBonusPct } from '../shared/complete.ts';
+import { doneCount } from '../shared/given.ts';
+import { masteryOf } from '../shared/skill.ts';
 import { totalLevel } from '../shared/standing.ts';
 import { MILESTONES, type Milestone } from './content.ts';
 import { bestIn, earning, nice, paces, type Pace } from '../shared/pace.ts';
@@ -87,7 +88,7 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
       skill: p.skill,
       lane: p.lane,
       target: TRY_COUNT,
-      base: p.done,
+      base: p.work,
       reward: Math.max(10, nice(earning(list) * SHORT_PAY_S)),
       at: now,
       tries: true,
@@ -117,7 +118,7 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
       skill: p.skill,
       lane: p.lane,
       target: shortTarget(p),
-      base: p.done,
+      base: p.work,
       reward: Math.max(15, nice(earning(list) * SHORT_PAY_S * CHANGE_PAY)),
       at: now,
       change: true,
@@ -141,7 +142,7 @@ export function makeShort(state: State, g: GoalsState, now: number): ShortGoal |
   const left = p.nextStep ? (p.nextStep.at - p.done) * p.secondsEach : Infinity;
   if (p.nextStep && left >= 8 * 60 && left <= 18 * 60 && r('goals', g.made + 0.5) < 0.5)
     return { ...base, kind: 'mastery', target: p.nextStep.step, base: p.done };
-  return { ...base, kind: 'count', target: Math.max(5, nice(SHORT_S / p.secondsEach)), base: p.done };
+  return { ...base, kind: 'count', target: Math.max(5, nice(SHORT_S / p.secondsEach)), base: p.work };
 }
 
 /** Today's daily goal: about 40 minutes of XP in a skill at work in a lane that keeps working all day
@@ -202,10 +203,10 @@ function dailyOf(state: State, list: readonly Pace[], p: Pace, now: number, pay:
 /** How far a short goal has come: completions since it began, or the mastery reached. */
 export function shortProgress(state: State, s: ShortGoal): { now: number; of: number } {
   const key = `${s.action.feature}:${s.action.id}`;
-  const done = Object.hasOwn(state.mastery, key) ? state.mastery[key] : 0;
+  // The work done since, not what a Rare find gave (session 324).
   return s.kind === 'count'
-    ? { now: Math.min(s.target, done - s.base), of: s.target }
-    : { now: Math.min(s.target, masteryStep(done)), of: s.target };
+    ? { now: Math.max(0, Math.min(s.target, doneCount(state, key) - s.base)), of: s.target }
+    : { now: Math.min(s.target, masteryOf(state, key)), of: s.target };
 }
 
 export const dailyProgress = (state: State, d: DailyGoal) => ({
@@ -227,13 +228,15 @@ export function milestoneProgress(state: State, m: Milestone): { now: number; of
     case 'total':
       return { now: Math.min(m.level, totalLevel(state)), of: m.level };
     case 'forged': {
-      const made = Object.keys(state.mastery).some((k) => k.startsWith(`smithing:${m.metal}-`) && state.mastery[k] > 0);
+      const made = Object.keys(state.mastery).some(
+        (k) => k.startsWith(`smithing:${m.metal}-`) && doneCount(state, k) > 0,
+      );
       return { now: made ? 1 : 0, of: 1 };
     }
     case 'log':
       return { now: Math.min(m.count, Object.keys(state.found).length), of: m.count };
     case 'mastery': {
-      const best = Math.max(0, ...Object.values(state.mastery).map((n) => masteryStep(n)));
+      const best = Math.max(0, ...Object.keys(state.mastery).map((k) => masteryOf(state, k)));
       return { now: Math.min(m.step, best), of: m.step };
     }
   }

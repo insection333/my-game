@@ -7,12 +7,13 @@ import { actionKey, countOf, give, xpOf, type State } from '@idle-clash/kernel';
 import { itemOf } from '../shared/catalog.ts';
 import { combatOf } from '../shared/combat/state.ts';
 import { FIRST_STEPS, type FirstStep } from './content.ts';
+import { doneCount } from '../shared/given.ts';
 import { goalsOf } from './state.ts';
 import { cannotStart, inLane, startCommand, workingIn, type GoalRow } from './view.ts';
 
 export const completionsOf = (state: State, step: FirstStep): number => {
   const key = actionKey(step.start.action);
-  return Object.hasOwn(state.mastery, key) ? state.mastery[key] : 0;
+  return doneCount(state, key);
 };
 
 export const isDone = (state: State, step: FirstStep): boolean =>

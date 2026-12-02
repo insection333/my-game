@@ -1,6 +1,7 @@
 // No sequence of a player's own requests can spoil their save or make something from nothing: every
 // feature route and every command, with any input its schema accepts, in any order and with time
-// passing between, leaves a save that reads back without a repair, and a refusal changes nothing.
+// passing between, leaves a save that reads back without a repair, and a refusal changes nothing; and every
+// view drawn from what it leaves draws without a fault, an unfilled word or a bar outside its track (session 324).
 import { GEAR_SLOTS, XP_TABLE } from '@idle-clash/content';
 import { HOUR, mend, newState, SAVE_VERSION, seeded, type Command, type State } from '@idle-clash/kernel';
 import fc from 'fast-check';
@@ -185,6 +186,34 @@ function play(start: State, plan: Step[], from = T0) {
     }
     sound(state, t);
   }
+  drawn(state, t);
+}
+
+/** A bar's fill, a fraction, stands between nothing and whole; no count is below nothing. */
+function walk(id: string, v: unknown, key = ''): void {
+  if (typeof v === 'number') {
+    if (/progress|fill|fraction|share/i.test(key) && !(v >= 0 && v <= 1)) throw new Error(`slot ${id}: ${key} ${v}`);
+    if (/^(count|have|held|now|of|done|left)$/i.test(key) && v < 0) throw new Error(`slot ${id}: ${key} ${v}`);
+  } else if (Array.isArray(v)) v.forEach((x) => walk(id, x, key));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(id, x, k);
+}
+
+const SLOTS = FEATURES.filter((f) => f.flag.on).flatMap((f) =>
+  Object.entries(f.slots).map(([id, fill]) => ({ id, fill })),
+);
+function drawn(state: State, now: number) {
+  for (const { id, fill } of SLOTS) {
+    let out: unknown;
+    try {
+      out = fill({ state, now });
+    } catch (e) {
+      throw new Error(`slot ${id} threw`, { cause: e });
+    }
+    walk(id, out);
+    const text = JSON.stringify(out) ?? '';
+    const bad = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|(?<![\d.])-0(?![.\d])|[" (]-\d/.exec(text);
+    if (bad) throw new Error(`slot ${id} drew ${bad[0]}: ${text.slice(Math.max(0, bad.index - 120), bad.index + 80)}`);
+  }
 }
 
 describe('the routes and commands, in any order', () => {
@@ -193,7 +222,7 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(newState(seed, T0), plan)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  });
+  }, 60_000);
 
   it('leave a veteran’s save sound in a season, its realm’s work standing, and a refusal changes nothing', () => {
     // Session 225: in a season, so the realm's work takes gifts, the Deep holds its season's omen and the realm's
@@ -218,12 +247,12 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(inSeason(seed), plan, IN)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  });
+  }, 60_000);
 
   it('leave a veteran’s save sound, and a refusal changes nothing', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(veteran(seed), plan)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  });
+  }, 60_000);
 });

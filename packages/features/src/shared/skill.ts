@@ -13,6 +13,7 @@ import {
   type Unlock,
 } from '@idle-clash/content';
 import { xpOf, type State } from '@idle-clash/kernel';
+import { skillActions } from './catalog.ts';
 
 export const skillLevel = (state: State, skill: string): number => levelFor(xpOf(state, skill));
 
@@ -44,6 +45,30 @@ export const actionMastery = (state: State, ladder: Ladder, skill: string, featu
   const done = Object.hasOwn(state.mastery, `${feature}:${action}`) ? state.mastery[`${feature}:${action}`] : 0;
   return masteryStep(done, perksAt(ladder, skillLevel(state, skill)).masteryGain);
 };
+
+/** The percent each completion of an action counts for more, from its skill's perks ("feature:action"; a foe
+ *  none). */
+export function masteryGainOf(state: State, key: string): number {
+  const feature = key.slice(0, key.indexOf(':'));
+  const s = skillActions().find((x) => x.feature === feature);
+  return s ? perksAt(s.ladder, skillLevel(state, s.skill)).masteryGain : 0;
+}
+
+/** An action's mastery step as the row, its effects and its moment read it, the skill's gain counted
+ *  (session 324: deeds, goals and the milestone read the completions bare). */
+export function masteryOf(state: State, key: string): number {
+  const done = Object.hasOwn(state.mastery, key) ? state.mastery[key] : 0;
+  return masteryStep(done, masteryGainOf(state, key));
+}
+
+/** The completions an action needs to reach a mastery step, its skill's gain counted. */
+export function completionsFor(state: State, key: string, at: number): number {
+  const f = 1 + masteryGainOf(state, key) / 100;
+  let n = Math.ceil(at / f);
+  while (n > 0 && (n - 1) * f >= at) n--;
+  while (n * f < at) n++;
+  return n;
+}
 
 /** An unlock as the player reads it: an action's name, or a perk with its effect. A perk that comes in
  *  ranks says its first rank as it is, and each later one as the perk now stands, all its ranks so far
