@@ -463,3 +463,4 @@
 - Session 322: what a player sees: the milestone shown says how many more wait behind it, the realm's boss in its own season says its way alone, and the sage on the review sheets has fought every foe.
 - Session 323: another look by eye: a row's pill wraps inside its column, the console's Overview says who is online as it stands, and the review sheets' battle reports read as their numbers.
 - Session 324: every view drawn over the random play; mastery read with the skill's gain everywhere (deeds, the milestone, goals, the week, the row's bar), and a Rare find's completions no longer counted as work done for deeds, goals, the career and the pedlar.
+- Session 325: the random plays start from a two-year player and the oldest saves and say every event; the lanes, moments and offers are drawn over random play on the page; a mastery step brought by a level's practised hands is said.

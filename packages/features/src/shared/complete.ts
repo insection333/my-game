@@ -187,9 +187,10 @@ export function completeSkillAction(ctx: ActionContext, def: SkillDefinition, ac
   // The kernel counts this completion once the rules return; the step is judged with it included.
   const key = `${def.feature}:${act.id}`;
   const done = Object.hasOwn(state.mastery, key) ? state.mastery[key] : 0;
-  const gain = perksAt(def.ladder, after).masteryGain;
-  const step = masteryStep(done + 1, gain);
-  if (step > masteryStep(done, gain))
+  // Judged against the step shown before it, at the gain before (session 325: a level bringing a rank of
+  // practised hands lifts the step by itself, which was never said).
+  const step = masteryStep(done + 1, perksAt(def.ladder, after).masteryGain);
+  if (step > masteryStep(done, perksAt(def.ladder, before).masteryGain))
     ctx.emit({ type: 'masteryStep', at: ctx.at, action: { feature: def.feature, id: act.id }, step });
 }
 

@@ -91,7 +91,7 @@ describe('advance composes', () => {
       fc.property(scenario, (sc) => {
         expect(play(sc, true)).toEqual(play(sc, false));
       }),
-      { numRuns: 150 },
+      { numRuns: Number(process.env.RUNS ?? 150) },
     );
   });
 
