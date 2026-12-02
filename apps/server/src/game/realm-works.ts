@@ -1,11 +1,11 @@
 // The realm's work of the season on the server (session 218): each player's gifts counted from their saves'
 // own events as they are written (`realmGiven`, by the season given in); the worth the work asks, set at its
-// first gift (a share for each player who gave the season before, the least for a realm of one); each stage
+// first gift (a share for each player who gave the season before, a million or more, the least for a realm of one); each stage
 // raised, told at once to everyone who has given; and how the work stands, written into each save before the
 // engine runs (as the realm's boss is), with the thanks for the last work finished with the player's part.
 import { REALM_WORK, realmWorkIn, seasonAt, type RealmWorkMirror } from '@idle-clash/features';
 import type { GameEvent, State } from '@idle-clash/kernel';
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { players, realmWorkGifts, realmWorkSeasons } from '../db/schema.ts';
 
@@ -26,7 +26,8 @@ export class RealmWorks {
     const givers = this.db
       .select({ n: sql<number>`count(*)` })
       .from(realmWorkGifts)
-      .where(eq(realmWorkGifts.season, season - 1))
+      // A token gift is no share (session 321): a coin given made a share of 40M.
+      .where(and(eq(realmWorkGifts.season, season - 1), gte(realmWorkGifts.worth, REALM_WORK.COUNTED)))
       .get()!.n;
     const needed = Math.max(REALM_WORK.LEAST, REALM_WORK.PER_GIVER * givers);
     this.db.insert(realmWorkSeasons).values({ season, needed, doneAt: null }).onConflictDoNothing().run();
@@ -117,10 +118,15 @@ export class RealmWorks {
       season: season.number,
       work: realmWorkIn(season.number),
       needed: row.needed,
-      given: Math.min(
-        row.needed,
-        gifts.reduce((n, g) => n + g.worth, 0),
-      ),
+      // A work finished stays finished (session 321: a raiser's account deleted took its gifts, and the work read
+      // unfinished, its Give taking gold heard() no longer counts).
+      given:
+        row.doneAt !== null
+          ? row.needed
+          : Math.min(
+              row.needed,
+              gifts.reduce((n, g) => n + g.worth, 0),
+            ),
       mine,
       givers: gifts.length,
       finished: done.length,

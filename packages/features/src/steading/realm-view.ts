@@ -65,12 +65,21 @@ export function realmWorkView(state: State, now: number): RealmWorkView | null {
   const stage = workStage(m);
   const finished = m.given >= m.needed;
   const purse = countOf(state, 'gold');
-  const gold = [...new Set(AMOUNTS.map((a) => nice(purse * a)))]
-    .filter((g) => g >= 1000 && g <= purse)
+  // Never more than the work still needs (session 321), and what it needs once that is less than a sum.
+  const left = Math.max(0, m.needed - m.given);
+  const gold = [...new Set(AMOUNTS.map((a) => Math.min(nice(purse * a), left)))]
+    .filter((g) => (g >= 1000 || g === left) && g > 0 && g <= purse)
     .map((amount) => ({ amount, label: t('realmWork.giveGold', { gold: fmt.short(amount) }) }));
   const materials = Object.keys(state.items)
     .map((id) => ({ id, kept: givable(id) ? pedlarKeeps(state, now, id) : 0 }))
-    .map(({ id, kept }) => ({ id, kept, count: givable(id) && !isLocked(state, id) ? countOf(state, id) - kept : 0 }))
+    .map(({ id, kept }) => ({
+      id,
+      kept,
+      count:
+        givable(id) && !isLocked(state, id)
+          ? Math.min(countOf(state, id) - kept, Math.ceil(left / itemOf(id)!.value))
+          : 0,
+    }))
     .filter((x) => x.count > 0)
     .map((x) => ({ ...x, worth: itemOf(x.id)!.value * x.count }))
     .sort((a, b) => b.worth - a.worth)

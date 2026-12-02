@@ -134,3 +134,18 @@ describe('the legendary siege', () => {
     expect(at({ ...strong(), incursionTier: 9 }, day8)).toBeNull();
   });
 });
+
+// Session 321: the legend is measured from the lord's might at their first assault of the season, and a war
+// relic is worn or taken off for nothing, so a lord who took off the Banner of the First King (+3% attack a
+// level, and its tempers) for their first assault and put it back after faced a season of chambers made for a
+// lord a third weaker. Might counts every attack relic owned as worn.
+describe("the legend's measure", () => {
+  it('is the same whether the attack relic is worn or not', () => {
+    const banner = 'banner-of-the-first-king';
+    const owned = { ...strong(), relics: { [banner]: 10 }, tempers: { [banner]: 20 } };
+    const worn = { ...owned, equippedRelics: [banner] };
+    const off = { ...owned, equippedRelics: [] };
+    expect(mightOf(off, T0)).toBeGreaterThan(mightOf(strong(), T0) * 1.2);
+    expect(mightOf(off, T0)).toBe(mightOf(worn, T0));
+  });
+});

@@ -129,7 +129,8 @@ export class Realm {
     return {
       week,
       needed: w.needed,
-      strikes: this.total(week),
+      // A fallen boss stands at its need at least (session 321: a striker's account deleted took its strikes).
+      strikes: w.fellAt !== null ? Math.max(w.needed, this.total(week)) : this.total(week),
       mine,
       fell: w.fellAt !== null,
       owed: owedIn ? { week: owedIn, boss: realmBossIn(owedIn).id } : null,

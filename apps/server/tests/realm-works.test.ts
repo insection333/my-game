@@ -68,14 +68,43 @@ describe("the realm's work on the server", () => {
       await idOf(await signUp(s, 'Birch')),
       await idOf(await signUp(s, 'Cedar')),
     ];
-    for (const id of ids) s.ctx.realmWorks.heard(id, [gift(IN2, 1_000)]);
+    for (const id of ids) s.ctx.realmWorks.heard(id, [gift(IN2, REALM_WORK.COUNTED)]);
     expect(s.ctx.realmWorks.standing(ids[0], IN3)).toMatchObject({
       season: 3,
       work: 'great-hall',
       needed: 3 * REALM_WORK.PER_GIVER,
     });
     s.ctx.realmWorks.remove(ids[0]);
-    expect(s.ctx.realmWorks.standing(ids[1], IN2)).toMatchObject({ givers: 2, given: 2_000 });
+    expect(s.ctx.realmWorks.standing(ids[1], IN2)).toMatchObject({ givers: 2, given: 2 * REALM_WORK.COUNTED });
+  });
+
+  // Session 321: a gift of a single coin made its giver a share of next season's work (40M), so a newcomer
+  // trying the tile, or a crowd of fresh accounts giving a coin each, raised the next work out of the realm's
+  // reach; a giver counts towards it once their gifts reach a fortieth of a share.
+  it('asks no share of a giver whose gifts were a token', async () => {
+    s = await server();
+    const ids = [
+      await idOf(await signUp(s, 'Alder')),
+      await idOf(await signUp(s, 'Birch')),
+      await idOf(await signUp(s, 'Cedar')),
+    ];
+    s.ctx.realmWorks.heard(ids[0], [gift(IN2, 2 * REALM_WORK.COUNTED)]);
+    s.ctx.realmWorks.heard(ids[1], [gift(IN2, 1)]);
+    s.ctx.realmWorks.heard(ids[2], [gift(IN2, REALM_WORK.COUNTED - 1)]);
+    s.ctx.realmWorks.heard(ids[1], [gift(IN3, 1)]);
+    expect(s.ctx.realmWorks.standing(ids[0], IN3)).toMatchObject({ needed: REALM_WORK.LEAST });
+  });
+
+  // Session 321: a work finished stays finished (the comment on remove said so), yet its standing summed the
+  // gifts left, so once a giver's account was deleted it read unfinished at a lower stage, and the save's Give took
+  // gold the server would not count (heard() passes over a finished work's gifts): gold lost for nothing.
+  it('stays finished when a giver who raised it deletes their account', async () => {
+    s = await server();
+    const [a, b] = [await idOf(await signUp(s, 'Alder')), await idOf(await signUp(s, 'Birch'))];
+    s.ctx.realmWorks.heard(a, [gift(IN2, REALM_WORK.LEAST / 2)]);
+    s.ctx.realmWorks.heard(b, [gift(IN2 + 1000, REALM_WORK.LEAST / 2)]);
+    s.ctx.realmWorks.remove(a);
+    expect(s.ctx.realmWorks.standing(b, IN2)).toMatchObject({ given: REALM_WORK.LEAST, needed: REALM_WORK.LEAST });
   });
 
   it('is written into a save in a season, and the save still writes', async () => {

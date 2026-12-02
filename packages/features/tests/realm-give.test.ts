@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { give } from '../src/steading/realm-give.ts';
 import { realmWorkView } from '../src/steading/realm-view.ts';
 import { FEATURES } from '../src/registry.ts';
+import { itemOf } from '../src/shared/catalog.ts';
 
 void FEATURES;
 const IN2 = Date.UTC(2027, 0, 5, 12);
@@ -52,5 +53,27 @@ describe("giving to the realm's work", () => {
     const done = realmWorkView(rich(40_000_000), IN2)!;
     expect(done).toMatchObject({ standing: 'Finished', gold: [], materials: [] });
     expect(realmWorkView(newState(3, IN2), IN2)).toBeNull();
+  });
+});
+
+// Session 321: the sheet offered a tenth and half the purse whatever the work still needed, and Give all the
+// whole of a material, so a player whose gift finished the work lost the rest of it (half of a 20M purse given
+// to a work 300K short of standing: 9.7M gone for nothing). A gift takes what the work still needs, no more.
+describe("a gift past the work's need", () => {
+  it('takes only what the work still needs, of gold or a material', () => {
+    const near = rich(40_000_000 - 300_000);
+    const r = give(near, { gold: 1_000_000 }, IN2);
+    expect(r.result).toEqual({ ok: true, worth: 300_000 });
+    expect(r.state.items.gold).toBe(1_700_000);
+    const value = itemOf('oak-logs')!.value;
+    const short = rich(40_000_000 - 10 * value - 1);
+    const logs = give(short, { item: 'oak-logs' }, IN2);
+    expect(logs.state.items['oak-logs']).toBe(500 - 11);
+    expect(logs.result).toEqual({ ok: true, worth: 11 * value });
+  });
+
+  it('offers no sum above what it still needs', () => {
+    const v = realmWorkView(rich(40_000_000 - 300_000), IN2)!;
+    expect(v.gold.map((g) => g.label)).toEqual(['Give 20,000 gold', 'Give 200K gold', 'Give 300K gold']);
   });
 });

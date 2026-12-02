@@ -84,6 +84,18 @@ describe("the realm's boss on the server", () => {
     expect(s.ctx.realm.standing(id, T0 + 7 * DAY, null).needed).toBe(4);
   });
 
+  // Session 321: a striker's account deleted took its strikes from the week's count, so a fallen boss read
+  // "2 of 4 strikes" beside its fall.
+  it('stands fallen at its need when a striker deletes their account', async () => {
+    s = await server();
+    const [a, b] = [await idOf(await signUp(s, 'Alder')), await idOf(await signUp(s, 'Birch'))];
+    for (let i = 0; i < 2; i++) s.ctx.realm.heard(a, [strike(a, T0 + i * DAY)]);
+    for (let i = 0; i < 2; i++) s.ctx.realm.heard(b, [strike(b, T0 + i * DAY + 1000)]);
+    expect(s.ctx.realm.standing(b, T0 + 2 * DAY, null)).toMatchObject({ fell: true, strikes: 4 });
+    s.ctx.realm.remove(a);
+    expect(s.ctx.realm.standing(b, T0 + 2 * DAY, null)).toMatchObject({ fell: true, strikes: 4, needed: 4 });
+  });
+
   it("owes each fallen week once, last week's before this week's, however the shares are taken", async () => {
     s = await server();
     const id = await idOf(await signUp(s, 'Alder'));
