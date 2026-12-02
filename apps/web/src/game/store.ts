@@ -7,6 +7,7 @@ import { actionRegistry, FEATURES, type Feature, type Json } from '@idle-clash/f
 import { cameLate } from '../latest.ts';
 import { outbox } from './outbox.ts';
 import { toldOf } from './told.ts';
+import { keptNotices } from './notices-kept.ts';
 import {
   createEngine,
   seeded,
@@ -143,7 +144,7 @@ export async function start(flags: Record<string, boolean>): Promise<void> {
       const told = toldOf(events);
       publish({
         ...view,
-        notices: [...[...events].reverse(), ...view.notices].slice(0, 100),
+        notices: keptNotices(events, view.notices),
         ...(told.length ? { events: [...view.events, ...told].slice(-50) } : {}),
       });
       // A gift waits in the save as the server tells it: the page reads the game again to show it.
