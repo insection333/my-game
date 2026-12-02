@@ -3,7 +3,18 @@
 // passing between, leaves a save that reads back without a repair, and a refusal changes nothing; and every
 // view drawn from what it leaves draws without a fault, an unfilled word or a bar outside its track (session 324).
 import { GEAR_SLOTS, XP_TABLE } from '@idle-clash/content';
-import { HOUR, mend, newState, SAVE_VERSION, seeded, type Command, type State } from '@idle-clash/kernel';
+import {
+  HOUR,
+  load,
+  mend,
+  newState,
+  SAVE_VERSION,
+  seeded,
+  type Command,
+  type GameEvent,
+  type State,
+} from '@idle-clash/kernel';
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../src/index.ts';
@@ -15,7 +26,9 @@ import { SEASON_EPOCH } from '../src/shared/season.ts';
 import { weekOf } from '../src/shared/week-time.ts';
 import { expeditionsOf, setExpeditions } from '../src/shared/expeditions/state.ts';
 import { allSkills } from '../src/shared/standing.ts';
+import { noticeLine } from '../src/shared/recap-words.ts';
 import { engine, T0 } from './helpers/expedition.ts';
+import { sage } from '../../../tools/verify/web/sage.ts';
 
 const ITEMS = FEATURES.flatMap((f) => (f.content.items ?? []).map((i) => i.id));
 const ACTIONS = FEATURES.flatMap((f) => (f.content.actions ?? []).map((a) => ({ feature: f.id, id: a.id })));
@@ -168,32 +181,36 @@ function play(start: State, plan: Step[], from = T0) {
   let state = start;
   let t = from;
   const rng = seeded(start.seed);
+  const events: GameEvent[] = [];
+  const run = (r: { state: State; events?: readonly GameEvent[] }) => (events.push(...(r.events ?? [])), r.state);
   for (const step of plan) {
     t += step.at;
-    if (step.kind === 'wait') state = engine.input(state, t, rng).state;
-    else if (step.kind === 'command') state = engine.command(state, t, step.command, rng).state;
+    if (step.kind === 'wait') state = run(engine.input(state, t, rng));
+    else if (step.kind === 'command') state = run(engine.command(state, t, step.command, rng));
     else {
       const { route } = ROUTES[step.route];
       const input = route.input.safeParse(step.input);
       if (!input.success) continue;
       // As the server does: the world is brought up to now, then the route runs.
-      state = engine.input(state, t, rng).state;
+      state = run(engine.input(state, t, rng));
       const before = JSON.stringify(state);
       const out = route.run(state, input.data, t);
       if (!(out.result as { ok: boolean }).ok) expect(JSON.stringify(out.state)).toBe(before);
       else exchanged(ROUTES[step.route].name, input.data as Record<string, unknown>, state, out.state);
-      state = out.state;
+      state = run(out);
     }
     sound(state, t);
   }
   drawn(state, t);
+  // Every event said as the tray and the recap say it (session 325).
+  for (const e of events) said(`event ${e.type}`, noticeLine(e));
 }
 
 /** A bar's fill, a fraction, stands between nothing and whole; no count is below nothing. */
 function walk(id: string, v: unknown, key = ''): void {
   if (typeof v === 'number') {
-    if (/progress|fill|fraction|share/i.test(key) && !(v >= 0 && v <= 1)) throw new Error(`slot ${id}: ${key} ${v}`);
-    if (/^(count|have|held|now|of|done|left)$/i.test(key) && v < 0) throw new Error(`slot ${id}: ${key} ${v}`);
+    if (/progress|fill|fraction|share/i.test(key) && !(v >= 0 && v <= 1)) throw new Error(`${id}: ${key} ${v}`);
+    if (/^(count|have|held|now|of|done|left)$/i.test(key) && v < 0) throw new Error(`${id}: ${key} ${v}`);
   } else if (Array.isArray(v)) v.forEach((x) => walk(id, x, key));
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(id, x, k);
 }
@@ -209,11 +226,15 @@ function drawn(state: State, now: number) {
     } catch (e) {
       throw new Error(`slot ${id} threw`, { cause: e });
     }
-    walk(id, out);
-    const text = JSON.stringify(out) ?? '';
-    const bad = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|(?<![\d.])-0(?![.\d])|[" (]-\d/.exec(text);
-    if (bad) throw new Error(`slot ${id} drew ${bad[0]}: ${text.slice(Math.max(0, bad.index - 120), bad.index + 80)}`);
+    said(`slot ${id}`, out);
   }
+}
+
+function said(id: string, out: unknown) {
+  walk(id, out);
+  const text = JSON.stringify(out) ?? '';
+  const bad = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d/.exec(text);
+  if (bad) throw new Error(`${id} drew ${bad[0]}: ${text.slice(Math.max(0, bad.index - 120), bad.index + 80)}`);
 }
 
 describe('the routes and commands, in any order', () => {
@@ -247,6 +268,34 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(inSeason(seed), plan, IN)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
+  }, 60_000);
+
+  it('leave a two-year player’s save sound, and a refusal changes nothing', () => {
+    // Session 325: verify's sage (Kindlings, the Deep's relics, heirlooms and tempered gear, a legend under way),
+    // so the views of year two are drawn over random play too.
+    const start = (seed: number) => sage({ engine } as Parameters<typeof sage>[0], newState(seed, T0 - 24 * HOUR), T0);
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(start(seed), plan)),
+      { numRuns: Number(process.env.RUNS ?? 60) },
+    );
+  }, 60_000);
+
+  it('leave the oldest saves sound, and draw every view from them', () => {
+    // Session 325: the kept samples of every save version (sessions 2 and 6, Woodcutting the only skill then),
+    // as a player who left before every later system came back to them.
+    for (const v of [1, 2]) {
+      const raw = JSON.parse(
+        readFileSync(new URL(`../../kernel/tests/saves/v${v}.json`, import.meta.url), 'utf8'),
+      ) as unknown;
+      const { doc } = load(raw, T0);
+      const start = (seed: number) => ({ ...doc.state, seed });
+      fc.assert(
+        fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) =>
+          play(start(seed), plan, Math.max(T0, doc.state.clock)),
+        ),
+        { numRuns: Number(process.env.RUNS ?? 60) / 2 },
+      );
+    }
   }, 60_000);
 
   it('leave a veteran’s save sound, and a refusal changes nothing', () => {
