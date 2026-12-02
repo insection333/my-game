@@ -6,7 +6,7 @@
 // Hearth leads with the chamber standing open. The pages of year two were checked only as a year-in
 // player saw them, where nothing of the second year had begun.
 import { XP_TABLE } from '@idle-clash/content';
-import { allSkills, FEATURES, findOf, items, kindlingData } from '@idle-clash/features';
+import { allSkills, combatData, FEATURES, findOf, items, kindlingData } from '@idle-clash/features';
 import { seeded, type Command, type State } from '@idle-clash/kernel';
 import type { Ctx } from '../../../apps/server/src/context.ts';
 import { keeper } from './elder.ts';
@@ -46,7 +46,12 @@ export function sage(ctx: Ctx, base: State, now: number): State {
     { type: 'start', lane: 'combat', action: { feature: 'combat', id: 'sky-reaver' } },
   ];
   const working = cmds.reduce((st, c) => ctx.engine.command(st, then, c, seeded(st.seed)).state, made);
-  return { ...working, mastery: { ...working.mastery, ...MASTERY } };
+  // Every foe fought often on the climb (session 322: the honours sheet showed a two-year player "0 of 100"
+  // hollow rats slain, its foes' pictures still locked).
+  const slain = Object.fromEntries(
+    combatData.FOES.map((f) => [`combat:${f.id}`, Math.max(working.mastery[`combat:${f.id}`] ?? 0, 600)]),
+  );
+  return { ...working, mastery: { ...working.mastery, ...slain, ...MASTERY } };
 }
 
 function grown(ctx: Ctx, base: State, now: number): State {

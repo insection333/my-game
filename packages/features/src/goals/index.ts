@@ -95,10 +95,25 @@ export const goals = defineFeature({
       // The milestone row shows one reached; the rest wait behind it.
       const shown = rows.some((r) => r.button && 'claim' in r.button && r.button.claim.startsWith('m-'));
       const behind = shown ? Math.max(0, milestonesReady(state, goalsOf(state)) - 1) : 0;
+      // The row shown says how many more wait behind it (session 322: "Claim all 15" stood above two Claims).
+      const said =
+        behind > 0
+          ? rows.map((r) =>
+              r.id.startsWith('m-') && r.state === 'ready'
+                ? {
+                    ...r,
+                    note:
+                      behind === 1
+                        ? t('goals.milestonesBehindOne')
+                        : t('goals.milestonesBehind', { count: fmt.int(behind) }),
+                  }
+                : r,
+            )
+          : rows;
       return {
         title: t('goals.title'),
         progress: null,
-        rows,
+        rows: said,
         refresh: needsRefresh(state, now),
         claimAll: claimAllOf(rows, behind),
       } satisfies GoalsView as unknown as Json;

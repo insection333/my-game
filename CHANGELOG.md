@@ -460,3 +460,4 @@
 - Session 319: a lane chain no longer leaves its queue stranded when its Next stops, and turns to its feeder for what the feeder makes with other work to come.
 - Session 320: a bad actor's play-through: an expedition's twists are met once its run fights, not as its route is laid down, so setting out and giving up no longer does the deed Weathered.
 - Session 321: a deep sweep: a realm's work takes no more than it needs, stays finished and asks no share of a token giver; a fallen realm boss keeps its strikes; a press retried keeps its place in line; the legend's measure counts the attack relic owned.
+- Session 322: what a player sees: the milestone shown says how many more wait behind it, the realm's boss in its own season says its way alone, and the sage on the review sheets has fought every foe.
