@@ -99,3 +99,10 @@ export function realmFoe(state: State, at: number): Foe | null {
   }
   return asRealm(base ?? open[0], at);
 }
+
+/** The realm's boss a share is paid by: at the player's measure, or, with no weapon worn to measure them by
+ *  (taken off since their strike), the weakest open to them (session 326: the share paid no gold). */
+export function realmShareFoe(state: State, at: number): Foe {
+  const hp = skillLevel(state, 'hitpoints');
+  return realmFoe(state, at) ?? asRealm(FOES.filter((f) => f.hitpoints <= hp)[0] ?? FOES[0], at);
+}

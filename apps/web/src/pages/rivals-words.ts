@@ -3,11 +3,11 @@
 // in total levels; on the season's ladder, in goals; on the Deep's, in depths (session 214).
 import type { HiscoreRow } from '@idle-clash/contracts';
 import { fmt, t } from '@idle-clash/content';
-import { bestIn, paces } from '@idle-clash/features';
+import { bestIn, lastingRate, paces } from '@idle-clash/features';
 import type { State } from '@idle-clash/kernel';
 
 /** The gap between two entries on a ladder, as the asking player would close it. */
-export function gapWords(ladder: string, you: HiscoreRow, other: HiscoreRow, state: State): string {
+export function gapWords(ladder: string, you: HiscoreRow, other: HiscoreRow, state: State, now: number): string {
   const diff = Math.abs(other.xp - you.xp);
   if (ladder === 'season') return diff === 1 ? t('rival.goalsOne') : t('rival.goals', { count: fmt.int(diff) });
   if (ladder === 'kindlings')
@@ -20,7 +20,8 @@ export function gapWords(ladder: string, you: HiscoreRow, other: HiscoreRow, sta
   }
   const best = bestIn(paces(state), ladder);
   if (!best || best.xpEach <= 0) return t('rival.xp', { xp: fmt.short(diff) });
-  const ms = (diff / (best.xpEach / best.secondsEach)) * 1000;
+  // At the rate the player's work pays now, their lasting gains with it, as their goals are sized.
+  const ms = (diff / lastingRate(state, best, now)) * 1000;
   return t('rival.time', {
     time: fmt.duration(Math.max(60_000, ms)),
     action: t(`action.${best.action.feature}.${best.action.id}`),
@@ -39,6 +40,7 @@ export function rivalLines(
   you: HiscoreRow | null,
   near: { above: HiscoreRow | null; below: HiscoreRow | null } | undefined,
   state: State,
+  now: number,
 ): RivalLine[] {
   if (!you || !near) return [];
   const out: RivalLine[] = [];
@@ -49,7 +51,7 @@ export function rivalLines(
       text: t('rival.above', {
         name: near.above.name,
         place: fmt.ordinal(near.above.rank),
-        gap: gapWords(ladder, you, near.above, state),
+        gap: gapWords(ladder, you, near.above, state, now),
       }),
     });
   if (near.below)
@@ -59,7 +61,7 @@ export function rivalLines(
       text: t('rival.below', {
         name: near.below.name,
         place: fmt.ordinal(near.below.rank),
-        gap: gapWords(ladder, you, near.below, state),
+        gap: gapWords(ladder, you, near.below, state, now),
       }),
     });
   return out;

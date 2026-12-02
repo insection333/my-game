@@ -53,7 +53,7 @@ const step = fc.oneof(
   fc.integer({ min: 1, max: 9 * H }).map((ms) => ms),
 );
 
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
 
 function play(seed: number, plan: (Command | number)[]) {
   let state = grown(seed);

@@ -1,5 +1,5 @@
 // The realm's boss's events in words (session 174), as the moments and the notices tray say them.
-import { dayTurns, fmt, t } from '@idle-clash/content';
+import { dayTurns, fmt, midSentence, t } from '@idle-clash/content';
 import type { GameEvent } from '@idle-clash/kernel';
 
 type RealmEvent = Extract<GameEvent, { type: 'realmFought' | 'realmFell' | 'realmShare' }>;
@@ -27,7 +27,8 @@ export function realmWords(e: RealmEvent): { title: string; body: string | null 
       };
     case 'realmShare':
       return {
-        title: t('realm.share', { name: nameOf(e.boss) }),
+        // In the middle of its sentence: "Your share of the realm's …" (session 326).
+        title: t('realm.share', { name: midSentence(nameOf(e.boss)) }),
         body:
           e.marks === 1
             ? t('realm.sharePaysOne', { gold: fmt.int(e.gold) })
