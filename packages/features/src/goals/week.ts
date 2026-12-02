@@ -4,12 +4,12 @@
 // player who fights bosses (or mastery steps for one who does not). One task may be swapped a week. Done,
 // it pays a supply cache worth four hours of their earning, and a week kept, counted and never taken away.
 // The week turns at Monday 00:00 UTC, as the day does at midnight UTC.
-import { masteryStep } from '@idle-clash/content';
 import { seeded, xpOf, type State } from '@idle-clash/kernel';
 import { findsIn } from '../shared/catalog.ts';
 import { xpBonusPct } from '../shared/complete.ts';
 import { expeditionsOf } from '../shared/expeditions/state.ts';
 import { doneCount } from '../shared/given.ts';
+import { masteryOf } from '../shared/skill.ts';
 import { weekEnds, weekOf } from '../shared/week-time.ts';
 import { earning, nice } from './ladder.ts';
 import { bestIn, paces, type Pace } from '../shared/pace.ts';
@@ -27,7 +27,7 @@ export const WEEK_STEPS = 2;
 export { weekEnds, weekOf };
 
 const bossWins = (state: State) => Object.values(expeditionsOf(state).wins).reduce((n, w) => n + w, 0);
-const steps = (state: State) => Object.values(state.mastery).reduce((n, done) => n + masteryStep(done), 0);
+const steps = (state: State) => Object.keys(state.mastery).reduce((n, k) => n + masteryOf(state, k), 0);
 
 /** Where a task's count stands now, from which its progress is measured. */
 export function measure(state: State, task: Pick<WeekTask, 'kind' | 'skill' | 'action'>): number {
