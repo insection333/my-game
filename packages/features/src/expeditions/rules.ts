@@ -65,7 +65,6 @@ function setOutAgain(ctx: ActionContext, run: Run) {
   setExpeditions(ctx.state, {
     ...e,
     drawn: e.drawn + 1,
-    twists: [...new Set([...e.twists, ...route.twists])].slice(-20),
     run: { ...route, seq: e.drawn, road, at: 0, marks: 0, cleared: 0, finds: [] },
   });
 }
@@ -111,7 +110,10 @@ function runRules(region: Region): ActionRules {
         if (end === 'retreated') return void home(c, { ...run, finds }, 'retreated', finds);
         const e = expeditionsOf(ctx.state);
         const next = { ...run, at: run.at + 1, cleared: run.cleared + 1, marks: run.marks + marks, finds };
-        setExpeditions(ctx.state, { ...e, marks: e.marks + marks, run: next });
+        // A run's twists are met as it fights its first stage (session 320: counted as it was laid down, a route
+        // set out and given up again and again met every twist without a fight).
+        const twists = run.at === 0 ? [...new Set([...e.twists, ...run.twists])].slice(-20) : e.twists;
+        setExpeditions(ctx.state, { ...e, marks: e.marks + marks, twists, run: next });
         return;
       }
       const fought = fightBoss(c, bossOfRun(run), modsAt(run, run.at));
