@@ -5,10 +5,10 @@
 // nothing to mend, and what the server counts from the saves' own events (strikes on the realm's boss, gold and
 // materials given to the realm's work) is what those events said.
 import { XP_TABLE } from '@idle-clash/content';
-import { allSkills, FEATURES } from '@idle-clash/features';
+import { allSkills, FEATURES, recap } from '@idle-clash/features';
 import type { GameEvent } from '@idle-clash/kernel';
 import { describe, expect, it } from 'vitest';
-import { post, server, signUp, type TestServer } from './helpers.ts';
+import { post, server, signUp, signUpAdmin, type TestServer } from './helpers.ts';
 
 const H = 3_600_000;
 const ITEMS = FEATURES.flatMap((f) => (f.content.items ?? []).map((i) => i.id));
@@ -16,6 +16,14 @@ const ITEMS = FEATURES.flatMap((f) => (f.content.items ?? []).map((i) => i.id));
 const ACTIONS = FEATURES.flatMap((f) => Object.keys(f.rules).map((id) => ({ feature: f.id, id })));
 const LANES = ['gathering', 'gathering2', 'artisan', 'combat'];
 const ROUTES = FEATURES.flatMap((f) => Object.entries(f.routes).map(([name, route]) => ({ f: f.id, name, route })));
+// Every event drawn as its line in the tray and the recap (session 327), the server's own among them.
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const drawn = (events: readonly GameEvent[], where: string) => {
+  for (const e of events) {
+    const line = recap.noticeLine(e);
+    if (line) expect(line.text, `${where}: ${JSON.stringify(e)}`).not.toMatch(BAD);
+  }
+};
 
 function generator(seed: number) {
   return () => {
@@ -32,8 +40,11 @@ describe('the game over HTTP under random play', () => {
     // In the first season, its work standing, the realm's boss of the week up.
     s.clock.now = Date.UTC(2026, 10, 12, 9);
     const rand = generator(Number(process.env.SEED ?? 326));
+    // An admin who acts on the players as they play (session 327): renames, bans and lifts them, gives and
+    // takes items and XP, mends their saves.
+    const warden = await signUpAdmin(s, 'Warden');
     const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)];
-    const players: { cookie: string; id: string; name: string }[] = [];
+    const players: { cookie: string; id: string; name: string; banned?: boolean }[] = [];
     for (const [i, name] of ['Ashwin', 'Bryony', 'Cadell', 'Dunmore'].entries()) {
       const cookie = await signUp(s, name);
       const me = JSON.parse((await s.app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).body) as {
@@ -92,7 +103,10 @@ describe('the game over HTTP under random play', () => {
     // What every change announced, as the page's live channel hears it (a castle press's answer carries none).
     const publish = s.ctx.live.publish.bind(s.ctx.live);
     s.ctx.live.publish = (player, message) => {
-      if (message.type === 'events') hear(player, message.events);
+      if (message.type === 'events') {
+        hear(player, message.events);
+        drawn(message.events, 'live');
+      }
       publish(player, message);
     };
     const names: string[] = [];
@@ -103,6 +117,7 @@ describe('the game over HTTP under random play', () => {
       // named them.
       if (step === Math.floor(Number(process.env.STEPS ?? 900) / 2)) {
         const gone = players.pop()!;
+        if (gone.banned) await post(s, '/api/admin/ban', { playerId: gone.id, banned: false }, warden);
         const r = await post(
           s,
           '/api/account/delete',
@@ -139,8 +154,33 @@ describe('the game over HTTP under random play', () => {
         );
         if (res.statusCode === 404 || res.statusCode === 409)
           res = await post(s, '/api/castle/open', { requestId: `req-fz-${++n}` }, me.cookie);
-      } else if (kind < 0.92) {
+      } else if (kind < 0.89) {
         res = await post(s, `/api/${pick(['cheer', 'gift'])}`, { name: pick([other.name, ...names]) }, me.cookie);
+      } else if (kind < 0.93) {
+        const who = pick(players);
+        const act = rand();
+        if (act < 0.2) {
+          const was = who.name;
+          who.name = `${was.slice(0, 10)}${Math.floor(rand() * 1_000)}`;
+          res = await post(s, '/api/admin/rename', { playerId: who.id, name: who.name }, warden);
+          if (res.statusCode !== 200) who.name = was;
+          else names.push(was);
+        } else if (act < 0.35) {
+          who.banned = !who.banned;
+          res = await post(s, '/api/admin/ban', { playerId: who.id, banned: who.banned }, warden);
+        } else if (act < 0.7) {
+          const item = pick([...ITEMS, 'gold']);
+          const count = pick([1, 50, -1, -50, -1_000_000]);
+          res = await post(s, '/api/admin/grant', { playerId: who.id, item, count, reason: `Step ${step}` }, warden);
+        } else if (act < 0.85) {
+          const skill = pick(allSkills());
+          res = await post(
+            s,
+            '/api/admin/xp',
+            { playerId: who.id, skill, xp: 5_000_000, reason: `Step ${step}` },
+            warden,
+          );
+        } else res = await post(s, '/api/admin/mend', { playerId: who.id }, warden);
       } else {
         const url = pick(['/api/game', '/api/notices', '/api/hiscores', '/api/profile']);
         res =
@@ -149,6 +189,8 @@ describe('the game over HTTP under random play', () => {
             : await s.app.inject({ method: 'GET', url, headers: { cookie: me.cookie } });
       }
       expect(res.statusCode, `step ${step}: ${res.body.slice(0, 300)}`).toBeLessThan(500);
+      if (res.statusCode === 200 && res.body.startsWith('{"notices"'))
+        drawn((JSON.parse(res.body) as { notices: GameEvent[] }).notices, 'notices');
       for (const p of players) expect(s.ctx.store.read(p.id, s.clock.now)!.repairs, `step ${step}`).toEqual([]);
     }
     const counted = s.ctx.store.sqlite.prepare('select coalesce(sum(strikes), 0) n from realm_strikes').get() as {

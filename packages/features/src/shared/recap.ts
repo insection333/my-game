@@ -21,6 +21,11 @@ import {
 
 export { noticeLine, RECAP_ORDER, type RecapKind, type RecapLine };
 
+/** What the server keeps among a player's newest hundred notices, and the page with them: only what the tray
+ *  draws (session 327: a Rare find found again, a piece tempered, a lot handed in or a gift to the realm's work,
+ *  none of which the tray says, were kept and pushed a siege out of the hundred). */
+export const isNotice = (e: GameEvent): boolean => noticeLine(e) !== null;
+
 /** What happened to the player on the server while away, said in its notices rather than by the advance:
  *  a siege or a caught spy against their castle (kind `defence`), the realm's boss fallen with their strike,
  *  and a climb on the ladders, which the server says as the read that opens the page records it (so a

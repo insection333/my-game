@@ -176,11 +176,14 @@ function lineOf(e: GameEvent): (RecapLine & { at: number }) | null {
         href: '/hiscores/deeds',
         at: e.at,
       };
+    // A chamber of the legendary siege among them (session 327: it reached the tray as nothing, the fortress
+    // taken too).
     case 'castleSiege':
     case 'castleBesieged':
     case 'castleSpyCaught':
     case 'castleSpied':
     case 'castleIncursion':
+    case 'castleLegend':
     case 'castleOrders':
     case 'castleTempered': {
       if (!isCastleEvent(e)) return null;

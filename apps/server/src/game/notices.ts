@@ -1,28 +1,16 @@
 // The notices tray's store: each player's notable events and lane stops, as the kernel announced
 // them, the newest 100 kept. The page reads them when it opens; live events add to them after.
-import { isQuietStop } from '@idle-clash/content';
-import { isNotable, type GameEvent } from '@idle-clash/kernel';
+import { recap } from '@idle-clash/features';
+import type { GameEvent } from '@idle-clash/kernel';
 import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { notices } from '../db/schema.ts';
 
 export const NOTICES_KEPT = 100;
 
-/** What reaches the tray: notable moments (not the Uncommon finds the log already holds, which come
- *  by the dozen, nor a work raised, a find used or a relic raised, presses their moments answer with no
- *  line in the tray: sessions 76, 93 and 98),
- *  and lanes that stopped by themselves. */
-export const isNotice = (e: GameEvent) =>
-  (isNotable(e) &&
-    !(e.type === 'find' && e.rarity === 'uncommon' && !e.first) &&
-    e.type !== 'workRaised' &&
-    e.type !== 'findUsed' &&
-    e.type !== 'relicRaised' &&
-    // A gift opened: a press its moment answers (session 254).
-    e.type !== 'giftOpened') ||
-  (e.type === 'laneStopped' && !isQuietStop(e.reason.code)) ||
-  // A rival passing you (session 173): the tray's alone, never a moment.
-  e.type === 'passedBy';
+/** What reaches the tray, as the tray draws it (`recap.isNotice`): notable moments but those the log already
+ *  holds or a press's own moment answers, lanes that stopped by themselves, and a rival passing you. */
+export const isNotice = recap.isNotice;
 
 export class Notices {
   private db: BetterSQLite3Database;
