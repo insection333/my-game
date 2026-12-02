@@ -77,6 +77,24 @@ describe('Claim all and milestones reached', () => {
     expect(r.result.count).toBeGreaterThanOrEqual(6);
     expect(offered).toBe(`Claim all ${String(r.result.count)}`);
   });
+
+  // Session 322: on the review sheets the sage's goals read "Claim all 15" above two Claim buttons, the thirteen
+  // milestones behind the one shown said nowhere; the row shown says how many more wait behind it.
+  it('says on the milestone shown how many more are reached behind it', () => {
+    const s: State = {
+      ...newState(42, T0),
+      skills: Object.fromEntries(
+        ['woodcutting', 'mining', 'smithing', 'fishing', 'cooking', 'melee', 'hitpoints'].map((k) => [
+          k,
+          { xp: XP_TABLE[45] },
+        ]),
+      ),
+    };
+    s.features.goals = { ...goalsOf(s), claimed: FIRST_STEPS.map((f) => f.id) };
+    const row = view(s).rows.find((r) => r.id.startsWith('m-'))!;
+    expect(row.state).toBe('ready');
+    expect(row.note).toMatch(/^And \d+ more milestones? reached$/);
+  });
 });
 
 describe('a deed followed', () => {

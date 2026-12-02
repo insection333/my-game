@@ -6,6 +6,8 @@ export const progress: Record<string, string> = {
   'goals.title': 'Goals',
   // Every goal ready at one press (session 242), offered from two.
   'goals.claimAll': 'Claim all {count}',
+  'goals.milestonesBehind': 'And {count} more milestones reached',
+  'goals.milestonesBehindOne': 'And 1 more milestone reached',
   'goals.count': '{now} of {of}',
   'goals.start': 'Start',
   'goals.doneToday': 'Done; the next comes {back}',

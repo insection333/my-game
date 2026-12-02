@@ -146,6 +146,9 @@ function markWords(foe: Foe, boss: Boss): string {
   const trait = foe.trait!;
   const from = BOSSES.find((b) => b.trait?.kind === trait.kind) ?? boss;
   const way = traitWords({ ...boss, style: foe.style, trait }) ?? '';
+  // The boss whose own way it is says the way alone (session 322: "it fights as the Barrow-king does" of the
+  // Barrow-king).
+  if (from.id === boss.id) return t('realm.markOwn', { way: midSentence(way) });
   return t('realm.mark', { boss: midSentence(t(`boss.${from.id}`)), way: midSentence(way) });
 }
 

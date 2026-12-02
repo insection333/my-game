@@ -10,7 +10,7 @@ import { deepView } from '../src/expeditions/deep-view.ts';
 import { realmView } from '../src/expeditions/realm.ts';
 import { oddsFor } from '../src/shared/combat/odds.ts';
 import { omensAt, omensOf, seasonOmenAt } from '../src/shared/expeditions/deep.ts';
-import { realmFoe, realmMarkAt, weekOf } from '../src/shared/realm.ts';
+import { realmBossIn, realmFoe, realmMarkAt, weekOf } from '../src/shared/realm.ts';
 import {
   PAIRED_FROM,
   SEASON_DAYS,
@@ -105,5 +105,23 @@ describe("a season's omen and mark", () => {
     expect(realmView(s, into(2))!.mark).toBe(
       'This season it fights as the Troll-chief of the hill does: rages below half health',
     );
+  });
+
+  // Session 322: on the review sheets the realm's Barrow-king read "This season it fights as the Barrow-king does"
+  // in the Barrow-king's own season; a boss whose own way is the season's says the way alone.
+  it("says the way alone when the realm's boss is the one whose way it is", () => {
+    const week = [0, 1, 2, 3, 4, 5, 6, 7]
+      .map((w) => into(1) + w * 7 * DAY)
+      .find((at) => realmBossIn(weekOf(at)).id === 'barrow-king')!;
+    const s: State = {
+      ...fighterAt('fen', 1),
+      features: {
+        ...fighterAt('fen', 1).features,
+        realm: { week: weekOf(week), needed: 8, strikes: 0, mine: 0, fell: false, owed: null },
+      },
+    };
+    const mark = realmView(s, week)!.mark!;
+    expect(mark).not.toMatch(/fights as/);
+    expect(mark).toMatch(/^This season its wights rise/);
   });
 });
