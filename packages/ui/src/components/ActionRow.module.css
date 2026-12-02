@@ -45,6 +45,13 @@
   gap: var(--s-1) var(--s-2);
 }
 
+/* A pill beside the name keeps to the row's column, its words wrapping where the column is narrow (session
+   323: "Away from your lanes: a larger cache" ran under a goal's Start on a 320 px phone). */
+.title > [data-ui='Pill'] {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .name {
   font: 500 var(--t-lead) / 1.25 var(--font-book);
   /* The longest name, one unbroken word, breaks inside its row rather than running past it (session 157:

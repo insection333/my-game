@@ -36,6 +36,23 @@ describe("the console's load", () => {
     expect(await total()).toBe(2);
   });
 
+  // Session 323: on the review sheets the Overview said one player online while Live, read a moment later,
+  // said no one had the game open; the Overview's half minute held its "online now" too. Who is online is
+  // read as it stands.
+  it('says who is online now, between its half-minute counts', async () => {
+    s = await server({ staff: { name: 'Admin', password: SECRET } });
+    const rowan = await signUp(s, 'Rowan');
+    const me = JSON.parse((await s.app.inject({ method: 'GET', url: '/api/me', headers: { cookie: rowan } })).body) as {
+      player: { id: string };
+    };
+    const cookie = await admin();
+    const online = async () =>
+      (await read<{ players: { online: number } }>(cookie, '/api/admin/overview')).players.online;
+    expect(await online()).toBe(0);
+    s.ctx.live.add(me.player.id, { readyState: 1, send: () => undefined, close: () => undefined }, '');
+    expect(await online()).toBe(1);
+  });
+
   it("finds the Overview's visits by their day, never walking the table", async () => {
     s = await server({ staff: { name: 'Admin', password: SECRET } });
     const db = s.ctx.store.sqlite;
