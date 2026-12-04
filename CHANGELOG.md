@@ -466,3 +466,4 @@
 - Session 325: the random plays start from a two-year player and the oldest saves and say every event; the lanes, moments and offers are drawn over random play on the page; a mastery step brought by a level's practised hands is said.
 - Session 326: the game played at random through the real server; the rivals' gap reckoned at the rate the player's work pays; a realm share paid in gold with no weapon worn, and named mid-sentence.
 - Session 327: every event drawn as its moment and tray line; a legend's chamber in the tray; notices keep only what the tray draws, so a siege is never pushed out by finds; an admin acting on players in the server's random play.
+- Session 328: a press goes out only once the one before it is answered, so presses reach the server in the order made; every event drawn over every piece of content, every feature switched off in turn, and the castle's war in the server's random play.

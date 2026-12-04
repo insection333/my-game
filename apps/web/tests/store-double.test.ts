@@ -7,6 +7,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 const T = Date.now();
 const S0 = { ...newState(7, T), items: { gold: 10_000 } };
 const sent: string[] = [];
+// The server's answer: the save as the page shows it (a press now goes out once the one before is answered,
+// session 328, so an answer that never came would hold the next).
+let shown: () => unknown = () => S0;
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 
 beforeAll(() => {
@@ -23,7 +26,7 @@ beforeAll(() => {
     if (path === '/api/notices') return Promise.resolve(json({ notices: [] }));
     if (path.startsWith('/api/f/')) {
       sent.push(path);
-      return new Promise<Response>(() => undefined);
+      return Promise.resolve(json({ result: { ok: true }, duplicate: false, state: shown(), now: Date.now() }));
     }
     return Promise.resolve(json({}));
   });
@@ -38,13 +41,16 @@ describe('a press of a feature route', () => {
     const { boot } = await import('../src/game/session.ts');
     const { game } = await import('../src/game/store.ts');
     await boot();
+    shown = () => game.get().state;
     const buy = () => game.act('storehouse', 'buy', { item: 'bread', count: 10 });
     expect(buy()).toMatchObject({ ok: true });
     expect(buy()).toBeNull();
     expect(game.get().state.items.bread).toBe(10);
     expect(sent).toHaveLength(1);
     vi.advanceTimersByTime(1_000);
+    await new Promise((r) => setTimeout(r, 0));
     expect(buy()).toMatchObject({ ok: true });
+    await new Promise((r) => setTimeout(r, 0));
     expect(game.get().state.items.bread).toBe(20);
     expect(sent).toHaveLength(2);
   });

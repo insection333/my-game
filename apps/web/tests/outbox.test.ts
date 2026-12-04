@@ -78,4 +78,21 @@ describe('a press made while an earlier one is tried again', () => {
     expect(await second).toBe('next');
     expect(sent).toEqual(['start', 'next']);
   });
+
+  // Session 328: a press made while the one before it was still on its way went out beside it, so the two could
+  // reach the server either way round (a slow first request, or two connections), and a Start then a Next were
+  // run as a Next then a Start; a change now goes out only once the one before it is answered.
+  it('sends a press only once the one before it is answered', async () => {
+    const { b } = box();
+    const sent: string[] = [];
+    let answer: (v: string) => void = () => {};
+    const first = b.send(() => (sent.push('start'), new Promise<string>((r) => (answer = r))));
+    const second = b.send(() => (sent.push('next'), Promise.resolve('next')));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent).toEqual(['start']);
+    answer('start');
+    expect(await first).toBe('start');
+    expect(await second).toBe('next');
+    expect(sent).toEqual(['start', 'next']);
+  });
 });
