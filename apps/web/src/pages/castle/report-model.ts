@@ -1,7 +1,7 @@
 // A report as its card shows it (session 42, the owner: battle reports easy to take in and good to look
 // at): who stood on each side (their arms), how it went in a word and whether that was good for you, the
 // clash of strength, and what it moved. Pure, so the page and its tests read reports the same way.
-import { fmt, t } from '@idle-clash/content';
+import { fmt, midSentence, t } from '@idle-clash/content';
 import { castleEngine } from '@idle-clash/features';
 import { chamberName, fortressName, mercName, missionName, outcomeName } from './labels.ts';
 
@@ -126,7 +126,7 @@ export function cardOf(r: Report, me: string): ReportCard | null {
         kind: 'battle',
         word: outcomeName(str(d.outcome)),
         good: d.outcome !== 'repelled',
-        title: t('castle.reports.stronghold', { foe: name }),
+        title: t('castle.reports.stronghold', { foe: midSentence(name) }),
         left: you,
         right: { seed: str(m.id) || `merc-${num(m.first)}-${num(m.second)}`, name, lord: false },
         spoils: [...gold, ...marks],

@@ -14,7 +14,7 @@ export function cheerWhat(occasion: Cheered['occasion'], detail: string, place: 
     return t('cheer.whatRank', {
       climb: rankUpWords({ type: 'rankUp', at: 0, skill: detail, place, band: 0 }).title,
     });
-  if (occasion === 'legend') return t('cheer.whatLegend', { legend: legendName(detail) });
+  if (occasion === 'legend') return t('cheer.whatLegend', { legend: midSentence(legendName(detail)) });
   return t('cheer.whatStrike', { boss: midSentence(realmName(detail)) });
 }
 

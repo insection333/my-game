@@ -53,7 +53,7 @@ const step = fc.oneof(
   fc.integer({ min: 1, max: 9 * H }).map((ms) => ms),
 );
 
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/;
 
 function play(seed: number, plan: (Command | number)[]) {
   let state = grown(seed);
@@ -78,7 +78,8 @@ function play(seed: number, plan: (Command | number)[]) {
       if (v.gather) expect(canStart('gathering', v.gather.action), v.gather.label).toBe(true);
     }
   }
-  for (const m of momentsFrom(events, T0 - 1, FEATURES)) expect(`${m.title} ${m.body ?? ''}`).not.toMatch(BAD);
+  for (const m of momentsFrom(events, T0 - 1, FEATURES))
+    for (const w of [m.title, m.body ?? '']) expect(w).not.toMatch(BAD);
   for (const e of events) {
     const line = recap.noticeLine(e);
     if (line) expect(line.text, e.type).not.toMatch(BAD);

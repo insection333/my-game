@@ -95,4 +95,22 @@ describe('a press made while an earlier one is tried again', () => {
     expect(await second).toBe('next');
     expect(sent).toEqual(['start', 'next']);
   });
+
+  // Session 329: the line keeps a press on its way at its head (session 328), and signing out lets go of the
+  // line while that press is still out; when its answer came, the line's first was taken off, which was by then
+  // a press made after signing in again, so it was never sent and never answered.
+  it('sends a press made after signing out, while one from before is still on its way', async () => {
+    const { b } = box();
+    const sent: string[] = [];
+    let answer: (v: string) => void = () => {};
+    const before = b.send(() => (sent.push('before'), new Promise<string>((r) => (answer = r))));
+    await new Promise((r) => setTimeout(r, 0));
+    b.drop();
+    expect(await before).toBeNull();
+    const after = b.send(() => (sent.push('after'), Promise.resolve('after')));
+    answer('before');
+    expect(await after).toBe('after');
+    expect(sent).toEqual(['before', 'after']);
+    expect(b.waiting).toBe(0);
+  });
 });

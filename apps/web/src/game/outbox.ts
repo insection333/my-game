@@ -41,19 +41,26 @@ export function outbox(deps: Deps): Outbox {
   const wait = <T>(go: () => Promise<T>) =>
     new Promise<T | null>((done) => queue.push({ go, done: done as (r: unknown) => void, at: deps.now() }));
 
+  /** Takes a change out of the line by itself (session 329: signing out lets go of the line while a press is still
+   *  on its way, and taking off the line's first, by then a press made since, lost that press unsent). */
+  const letGo = (w: (typeof queue)[number]) => {
+    const i = queue.indexOf(w);
+    if (i >= 0) queue.splice(i, 1);
+  };
+
   /** Sends what waits, in order, until it is all sent or the server is out of reach again (said unless quiet:
    *  the first tries again come before "Reconnecting"). */
   async function drain(quiet = false) {
     while (queue.length) {
       const w = queue[0];
       if (deps.now() - w.at > KEEP_UNSENT_MS) {
-        queue.shift();
+        letGo(w);
         w.done(null);
         continue;
       }
       try {
         const answer = await w.go();
-        queue.shift();
+        letGo(w);
         deps.connected(true);
         w.done(answer);
       } catch (err) {
@@ -61,7 +68,7 @@ export function outbox(deps: Deps): Outbox {
           if (!quiet) deps.connected(false);
           return;
         }
-        queue.shift();
+        letGo(w);
         deps.handled(err);
         w.done(null);
       }

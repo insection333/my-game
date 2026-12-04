@@ -1,6 +1,6 @@
 // How relics read: the marks held, and each relic with its rank, what it gives now, and its next rank's
 // price. The bosses' finds, as the collection log's group of its own.
-import { fmt, t } from '@idle-clash/content';
+import { fmt, midSentence, t } from '@idle-clash/content';
 import type { State } from '@idle-clash/kernel';
 import { BOSSES } from '../shared/expeditions/data.ts';
 import { deepRelicRows, deepRelicWords, type DeepRelicRow } from './deep-relics.ts';
@@ -96,7 +96,9 @@ export function bossLog(state: State, now: number): CollectionGroup {
         rarityId: rarity,
         found: at !== null,
         note:
-          at !== null ? t('find.foundOn', { date: fmt.day(at, now) }) : t('boss.findHint', { boss: t(`boss.${b.id}`) }),
+          at !== null
+            ? t('find.foundOn', { date: fmt.day(at, now) })
+            : t('boss.findHint', { boss: midSentence(t(`boss.${b.id}`)) }),
       };
     }),
   );
