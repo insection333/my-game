@@ -2,7 +2,7 @@
 // on the hiscores and on the Hearth's plaque; a banner's colour on the plaque and your hiscores row;
 // a frame around the plaque. Points unlock some, particular deeds the rest (a 99 in a skill, the whole
 // log, the Ashen Peaks cleared).
-import { fmt, t } from '@idle-clash/content';
+import { fmt, midSentence, t } from '@idle-clash/content';
 import type { State } from '@idle-clash/kernel';
 import { COMPANIONS } from '../shared/companions.ts';
 import { allSkills } from '../shared/standing.ts';
@@ -230,7 +230,7 @@ export function unlockText(h: Honour): string {
     const d = deedById(h.unlock.deed);
     return d?.hidden
       ? t('honour.unlock.hidden')
-      : t('honour.unlock.deed', { deed: d ? wordsOf(d, 'name') : h.unlock.deed });
+      : t('honour.unlock.deed', { deed: midSentence(d ? wordsOf(d, 'name') : h.unlock.deed) });
   }
   return t(h.unlock.text);
 }

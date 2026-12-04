@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { momentsFrom } from '../src/shell/moments.ts';
 
 const T = Date.UTC(2026, 10, 20, 9);
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/;
 const bosses = expeditionData.BOSSES.map((b) => b.id);
 const name = fc.constantFrom('', 'Alder', 'MightyWoodwarden');
 const n = fc.constantFrom(0, 1, 2, 1_234_567);
@@ -166,7 +166,7 @@ describe('every event the game raises', () => {
         if (NOTABLE_EVENTS.includes(e.type)) {
           const [m] = momentsFrom([e], T - 1, FEATURES);
           expect(m?.title, JSON.stringify(e)).toBeTruthy();
-          expect(`${m.title} ${m.body ?? ''}`, JSON.stringify(e)).not.toMatch(BAD);
+          for (const w of [m.title, m.body ?? '']) expect(w, JSON.stringify(e)).not.toMatch(BAD);
         }
       }),
       { numRuns: Number(process.env.RUNS ?? 2_000) },
@@ -181,7 +181,7 @@ describe('every event the game raises', () => {
           const events = xs.map(([e, ms]) => ({ ...e, at: T + ms }));
           for (const m of momentsFrom(events, T - 1, FEATURES)) {
             expect(m.title, JSON.stringify(events)).toBeTruthy();
-            expect(`${m.title} ${m.body ?? ''}`, JSON.stringify(events)).not.toMatch(BAD);
+            for (const w of [m.title, m.body ?? '']) expect(w, JSON.stringify(events)).not.toMatch(BAD);
           }
         },
       ),

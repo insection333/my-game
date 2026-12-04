@@ -18,7 +18,7 @@ const ACTIONS = FEATURES.flatMap((f) => Object.keys(f.rules).map((id) => ({ feat
 const LANES = ['gathering', 'gathering2', 'artisan', 'combat'];
 const ROUTES = FEATURES.flatMap((f) => Object.entries(f.routes).map(([name, route]) => ({ f: f.id, name, route })));
 // Every event drawn as its line in the tray and the recap (session 327), the server's own among them.
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/;
 const drawn = (events: readonly GameEvent[], where: string) => {
   for (const e of events) {
     const line = recap.noticeLine(e);

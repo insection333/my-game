@@ -234,8 +234,7 @@ function said(id: string, out: unknown) {
   walk(id, out);
   const text = JSON.stringify(out) ?? '';
   // A name's "The" in the middle of a sentence ("Your share of The realm's …", session 326) too.
-  const bad =
-    /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/.exec(text);
+  const bad = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/.exec(text);
   if (bad) throw new Error(`${id} drew ${bad[0]}: ${text.slice(Math.max(0, bad.index - 120), bad.index + 80)}`);
 }
 

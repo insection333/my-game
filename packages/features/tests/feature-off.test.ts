@@ -10,7 +10,7 @@ import { noticeLine } from '../src/shared/recap-words.ts';
 import { sage } from '../../../tools/verify/web/sage.ts';
 import { engine, T0 } from './helpers/expedition.ts';
 
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/;
 
 function drawn(features: readonly Feature[], state: State, now: number, where: string) {
   for (const f of features)

@@ -1,6 +1,6 @@
 // The Expeditions tab's side: each boss, fought alone once a day, and the relics marks buy (fourteen
 // rows, scrolling inside their own box).
-import { t } from '@idle-clash/content';
+import { midSentence, t } from '@idle-clash/content';
 import type { BossRow, RealmView, RelicsView, RoundView } from '@idle-clash/features';
 import { actionKey, LANE_IDS } from '@idle-clash/kernel';
 import { ActionRow, Button, hasIcon, ItemIcon, Panel, Pill } from '@idle-clash/ui';
@@ -152,7 +152,7 @@ export function Challenge({
       <span className={s.challengeButtons}>
         <Button
           variant="quiet"
-          aria-label={t('boss.challenge.lowerLabel', { boss: name })}
+          aria-label={t('boss.challenge.lowerLabel', { boss: midSentence(name) })}
           disabled={busy || c.down === null}
           onClick={() => c.down !== null && set(c.down)}
         >
@@ -160,7 +160,7 @@ export function Challenge({
         </Button>
         <Button
           variant="quiet"
-          aria-label={t('boss.challenge.raiseLabel', { boss: name })}
+          aria-label={t('boss.challenge.raiseLabel', { boss: midSentence(name) })}
           disabled={busy || c.up === null}
           onClick={() => c.up !== null && set(c.up)}
         >

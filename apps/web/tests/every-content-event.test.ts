@@ -19,7 +19,7 @@ import { WORKS, STAGES } from '../../../packages/features/src/shared/steading.ts
 import { momentsFrom } from '../src/shell/moments.ts';
 
 const T = Date.UTC(2026, 10, 20, 9);
-const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:of|to|on|at|by|from|against|with|for|and|the) The\b/;
+const BAD = /NaN|undefined|Infinity|\{[a-zA-Z]+\}|[" (]-\d|\b(?:[a-z][a-z']*|From) The\b/;
 type Raw = { [K in GameEvent['type']]: Omit<Extract<GameEvent, { type: K }>, 'at'> }[GameEvent['type']];
 const items = FEATURES.flatMap((f) => f.content.items ?? []);
 const gear = items.filter((i) => i.kind === 'gear').map((i) => i.id);
@@ -131,6 +131,17 @@ function every(): Raw[] {
     out.push({ type: 'seasonOpened', number, twist: a.id, pair: b.id, last: 0 });
   }
   for (const o of OPENINGS) out.push({ type: 'opened', what: o.id });
+  // A press's own answers too (session 329: a gift to the realm's work read "Given to The beacon on the hill").
+  for (const work of ['beacon', 'bridge', 'great-hall'])
+    for (const season of [1, 7]) {
+      out.push({ type: 'realmGiven', season, work, worth: 1_000_000 });
+      for (let stage = 1; stage <= 5; stage++) out.push({ type: 'realmWorkStage', season, work, stage });
+    }
+  for (const f of allFinds().filter((x) => x.rarity === 'uncommon'))
+    out.push({ type: 'pedlarPaid', item: f.item, count: 3, gold: 900, favour: 12 });
+  for (const from of ['', 'Alder'])
+    for (const grade of ['plain', 'stocked', 'rich', 'lucky'])
+      out.push({ type: 'giftOpened', gift: 1, from, cache: { grade, items: [{ item: 'gold', count: 2_000 }] } });
   return out;
 }
 
@@ -142,7 +153,7 @@ describe('every event over every piece of content', () => {
       const e = { ...raw, at: T };
       const where = JSON.stringify(e);
       const [m] = momentsFrom([e], T - 1, FEATURES);
-      if (m) expect(`${m.title} ${m.body ?? ''}`, where).not.toMatch(BAD);
+      if (m) for (const w of [m.title, m.body ?? '']) expect(w, where).not.toMatch(BAD);
       const line = recap.noticeLine(e);
       if (line) expect(line.text, where).not.toMatch(BAD);
       for (const l of recap.recapLines({ from: T - 1_000, to: T, events: [e], uncommon: 0, items: {}, xp: {} }, [e]))
