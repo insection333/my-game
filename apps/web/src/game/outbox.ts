@@ -2,7 +2,8 @@
 // made in those seconds was shown done, retried for three and a half seconds, then dropped, and undone without a
 // word when the page next read the save. Each change that could not get through now waits, with its own request
 // id (so it acts once), and is sent again in order when the server answers again; a press made meanwhile waits
-// behind it, so the order the player pressed in is kept. A change left unsent for ten minutes is let go.
+// behind it, so the order the player pressed in is kept, as does a press made while the one before is still on its way
+// (session 328). A change left unsent for ten minutes is let go.
 import { ApiError } from '../api.ts';
 import { holdReloadWhile, reloadIfWaiting } from '../deploys.ts';
 
@@ -96,23 +97,15 @@ export function outbox(deps: Deps): Outbox {
     get waiting() {
       return queue.length;
     },
-    async send<T>(go: () => Promise<T>): Promise<T | null> {
-      if (queue.length) {
-        const after = wait(go);
-        void this.flush();
-        return after;
-      }
-      try {
-        const answer = await go();
-        deps.connected(true);
-        return answer;
-      } catch (err) {
-        if (deps.handled(err) || !unreachable(err)) return null;
-      }
-      // It takes its place in line at once and is tried again from there (session 321: tried again out of the
-      // line, a press made in the pause, as the server came back, went ahead of it).
+    send<T>(go: () => Promise<T>): Promise<T | null> {
+      // Every change goes out in line, only once the one before it is answered (session 328: a press made while
+      // the one before was on its way went out beside it, and the two could reach the server either way round).
+      // A first that cannot get through is tried again quietly before the server is said out of reach; behind
+      // others it waits its turn (session 321: it takes its place in line at once).
+      const fresh = !queue.length && !running;
       const after = wait(go);
-      void retry();
+      if (fresh) void flush(true).then(() => (queue.length ? retry() : undefined));
+      else void flush();
       return after;
     },
     flush: () => flush(),

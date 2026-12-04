@@ -4,6 +4,7 @@
 // and the clock moving in jumps of up to a day. After each press: no server fault, every save reads back with
 // nothing to mend, and what the server counts from the saves' own events (strikes on the realm's boss, gold and
 // materials given to the realm's work) is what those events said.
+import { writeFileSync } from 'node:fs';
 import { XP_TABLE } from '@idle-clash/content';
 import { allSkills, FEATURES, recap } from '@idle-clash/features';
 import type { GameEvent } from '@idle-clash/kernel';
@@ -36,7 +37,11 @@ function generator(seed: number) {
 
 describe('the game over HTTP under random play', () => {
   it('never faults, keeps every save sound and counts the realm as its events said', async () => {
-    const s: TestServer = await server();
+    // A feature switched off (the owner's kill switch, session 282): `OFF=expeditions,deeds` plays with it off.
+    const off = (process.env.OFF ?? '').split(',').filter(Boolean);
+    const s: TestServer = await server({
+      flags: { ...Object.fromEntries(FEATURES.map((f) => [f.id, !off.includes(f.id)])), notes: true },
+    });
     // In the first season, its work standing, the realm's boss of the week up.
     s.clock.now = Date.UTC(2026, 10, 12, 9);
     const rand = generator(Number(process.env.SEED ?? 326));
@@ -96,8 +101,10 @@ describe('the game over HTTP under random play', () => {
       for (const e of events) {
         if (e.type === 'realmFought' && e.won) add(strikes, player, 1);
         if (e.type === 'realmGiven') add(given, player, e.worth);
+        if (process.env.KINDS) kinds.set(e.type, (kinds.get(e.type) ?? 0) + 1);
       }
     };
+    const kinds = new Map<string, number>();
     const sum = (m: Map<string, number>) => players.reduce((n, p) => n + (m.get(p.id) ?? 0), 0);
 
     // What every change announced, as the page's live channel hears it (a castle press's answer carries none).
@@ -110,6 +117,16 @@ describe('the game over HTTP under random play', () => {
       publish(player, message);
     };
     const names: string[] = [];
+    const signIn = async (who: (typeof players)[number]) => {
+      const r = await s.app.inject({
+        method: 'POST',
+        url: '/api/auth/sign-in',
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ name: who.name, password: 'a long enough secret' }),
+      });
+      expect(r.statusCode, r.body).toBeLessThan(300);
+      who.cookie = String(r.headers['set-cookie']).split(';')[0];
+    };
     let n = 0;
     for (let step = 0; step < Number(process.env.STEPS ?? 900); step++) {
       s.clock.now += rand() < 0.1 ? Math.floor(rand() * 24 * H) : Math.floor(rand() * 20 * 60_000);
@@ -146,13 +163,52 @@ describe('the game over HTTP under random play', () => {
         ]);
         res = await post(s, '/api/game/command', { requestId: `req-fz-${++n}`, command }, me.cookie);
       } else if (kind < 0.85) {
-        res = await post(
-          s,
-          '/api/castle/act',
-          { requestId: `req-fz-${++n}`, action: pick([{ type: 'callToArms' }, { type: 'edict', edict: 'harvest' }]) },
-          me.cookie,
-        );
-        if (res.statusCode === 404 || res.statusCode === 409)
+        // The castle's war between the players (session 328), lords renamed, banned and deleted among them.
+        const day = new Date(s.clock.now).toISOString().slice(0, 10);
+        const target = pick([other.id, `merc:${day}:${Math.floor(rand() * 5)}`]);
+        const share = () => {
+          const a = Math.floor(rand() * 101);
+          const b = Math.floor(rand() * (101 - a));
+          return [a, b, 100 - a - b];
+        };
+        const action = pick([
+          { type: 'callToArms' },
+          { type: 'edict', edict: pick(['harvest', 'vigor', 'fortune', null]) },
+          { type: 'deposit', gold: 1 + Math.floor(rand() * 5_000_000) },
+          { type: 'withdraw', all: true },
+          {
+            type: 'upgrade',
+            id: pick(['walls', 'deepVault', 'watchtower', 'spyGuild', 'vanguard', 'outriders', 'siege']),
+            materials: rand() < 0.5,
+          },
+          { type: 'drill', unit: pick(['vanguard', 'outriders', 'siege']), times: 1 + Math.floor(rand() * 3) },
+          { type: 'mend', what: pick(['walls', 'wounds']) },
+          { type: 'offense', shares: share() },
+          { type: 'incursion' },
+          { type: 'legend' },
+          { type: 'siege', target },
+          { type: 'siege', target },
+          {
+            type: 'spy',
+            target: pick([other.id, 'fortress:1', target]),
+            mission: pick(['scout', 'poison', 'sabotage', 'forge']),
+          },
+        ]);
+        res = await post(s, '/api/castle/act', { requestId: `req-fz-${++n}`, action }, me.cookie);
+        if (process.env.KINDS)
+          kinds.set(
+            `act ${action.type} ${res.statusCode} ${res.body.slice(0, 60)}`,
+            (kinds.get(`act ${action.type} ${res.statusCode} ${res.body.slice(0, 60)}`) ?? 0) + 1,
+          );
+        if (rand() < 0.2) {
+          const read = await s.app.inject({
+            method: 'GET',
+            url: pick(['/api/castle', '/api/castle/targets']),
+            headers: { cookie: me.cookie },
+          });
+          expect(read.statusCode, read.body.slice(0, 300)).toBeLessThan(500);
+        }
+        if (res.statusCode === 404 || res.statusCode === 409 || res.body.includes('"noCastle"'))
           res = await post(s, '/api/castle/open', { requestId: `req-fz-${++n}` }, me.cookie);
       } else if (kind < 0.89) {
         res = await post(s, `/api/${pick(['cheer', 'gift'])}`, { name: pick([other.name, ...names]) }, me.cookie);
@@ -168,6 +224,8 @@ describe('the game over HTTP under random play', () => {
         } else if (act < 0.35) {
           who.banned = !who.banned;
           res = await post(s, '/api/admin/ban', { playerId: who.id, banned: who.banned }, warden);
+          // A ban ends their sessions: lifted, they sign in again.
+          if (!who.banned) await signIn(who);
         } else if (act < 0.7) {
           const item = pick([...ITEMS, 'gold']);
           const count = pick([1, 50, -1, -50, -1_000_000]);
@@ -189,9 +247,23 @@ describe('the game over HTTP under random play', () => {
             : await s.app.inject({ method: 'GET', url, headers: { cookie: me.cookie } });
       }
       expect(res.statusCode, `step ${step}: ${res.body.slice(0, 300)}`).toBeLessThan(500);
+      // A session lapses after its thirty days (the clock jumps); a player not banned signs in again.
+      if (res.statusCode === 401 && !me.banned) await signIn(me);
       if (res.statusCode === 200 && res.body.startsWith('{"notices"'))
         drawn((JSON.parse(res.body) as { notices: GameEvent[] }).notices, 'notices');
       for (const p of players) expect(s.ctx.store.read(p.id, s.clock.now)!.repairs, `step ${step}`).toEqual([]);
+    }
+    if (process.env.KINDS) writeFileSync(process.env.KINDS, JSON.stringify([...kinds].sort()));
+    // Each ladder says what each player's save holds as last written (session 328).
+    for (const p of players) {
+      const state = s.ctx.store.read(p.id, s.clock.now)!.doc.state;
+      const you = s.ctx.hiscores.ladder('total', p.id).you;
+      if (p.banned) continue;
+      expect(you?.xp, p.name).toBe(allSkills().reduce((n, k) => n + Math.floor(state.skills[k]?.xp ?? 0), 0));
+      for (const k of allSkills())
+        expect(s.ctx.hiscores.ladder(k, p.id).you?.xp ?? 0, `${p.name} ${k}`).toBe(
+          Math.floor(state.skills[k]?.xp ?? 0),
+        );
     }
     const counted = s.ctx.store.sqlite.prepare('select coalesce(sum(strikes), 0) n from realm_strikes').get() as {
       n: number;
