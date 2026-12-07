@@ -130,6 +130,9 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     const quiet = !!l.current?.waited && why.code === 'outOfInputs';
     const was = l.current;
     l.current = null;
+    // The fire gone out, its lane's work to come is let go, whether it went out mid-action or as one ended
+    // (session 330: ending at that very moment, each queued action was tried, refused and said as a stop).
+    if (why.code === 'fireOut') setQueue(l, []);
     // Out of what its feeder makes, the lane turns to the feeder at once, what ran dry next and any other work to
     // come behind it (session 317; session 319: with work to come it took what ran dry for its feeder, and stood
     // stopped): it has not stopped, so nothing is said.
@@ -196,7 +199,6 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
       const run = s.lanes[lane].current!;
       s.clock = at;
       if (due.fireOut) {
-        setQueue(s.lanes[lane], []);
         halt(s, lane, run.action, reason('fireOut'), at, rng, events);
         continue;
       }
@@ -267,10 +269,12 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
     switch (cmd.type) {
       case 'start': {
         if (l.current && actionKey(l.current.action) === actionKey(cmd.action)) return { ok: true };
-        // The player sets the lane's work: what fed an earlier chain is forgotten (session 316).
-        delete l.feeder;
         const why = begin(s, cmd.lane, cmd.action, now, rng, events);
-        return why ? { ok: false, reason: why } : { ok: true };
+        if (why) return { ok: false, reason: why };
+        // The player sets the lane's work: what fed an earlier chain is forgotten (session 316), once the work
+        // is begun (session 330: a Start refused let the chain go, and the lane smelted on with its Next unfed).
+        delete l.feeder;
+        return { ok: true };
       }
       case 'queueNext': {
         const rules = registry(cmd.action);
@@ -278,7 +282,9 @@ export function createEngine(registry: ActionRegistry, config: KernelConfig = DE
         if (rules.lane !== laneKind(cmd.lane)) return { ok: false, reason: reason('wrongLane') };
         if (!l.current) {
           const why = begin(s, cmd.lane, cmd.action, now, rng, events);
-          return why ? { ok: false, reason: why } : { ok: true };
+          if (why) return { ok: false, reason: why };
+          delete l.feeder;
+          return { ok: true };
         }
         // A lane repeats what it runs, so queueing that behind itself does nothing (session 81); nor does
         // queueing what is already to come, and a lane holds three to come (session 240).

@@ -4,7 +4,7 @@
 import type { PlayerView } from '@idle-clash/contracts';
 import { useSyncExternalStore } from 'react';
 import { api, ApiError, showPlayer } from '../api.ts';
-import { staleBuild } from '../deploys.ts';
+import { featuresChanged, staleBuild } from '../deploys.ts';
 import { keepFor } from '../kept.ts';
 import { onceLoaded } from '../once-loaded.ts';
 import { pushAgain, pushOff } from '../push.ts';
@@ -131,6 +131,9 @@ export async function askName(): Promise<void> {
   try {
     const me = await api.me();
     if (me.player && me.player.id === session.player?.id) renamed(me.player.name);
+    // The owner's switch thrown while this page stood open (session 330).
+    const on = (flags: Record<string, boolean>) => JSON.stringify(Object.entries(flags).sort());
+    if (session.phase === 'playing' && on(me.flags) !== on(session.flags)) featuresChanged();
   } catch {
     /* The next reopening asks again. */
   }

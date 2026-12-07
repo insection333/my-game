@@ -49,6 +49,14 @@ export function heardBuild(build: string | null): void {
   if (document.hidden) reloadIfFree();
 }
 
+/** The features the server has on are no longer those this page loaded with (session 330: the owner's switch for
+ *  a feature gone wrong, thrown at a restart): the page loads afresh as a page of an older build does. */
+export function featuresChanged(): void {
+  if (stale) return;
+  stale = true;
+  if (document.hidden) reloadIfFree();
+}
+
 /** Whether this page is of an older build than the server's: the router then loads the next page afresh. */
 export const staleBuild = (): boolean => stale;
 
