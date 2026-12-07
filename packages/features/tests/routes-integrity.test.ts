@@ -27,6 +27,7 @@ import { weekOf } from '../src/shared/week-time.ts';
 import { expeditionsOf, setExpeditions } from '../src/shared/expeditions/state.ts';
 import { allSkills } from '../src/shared/standing.ts';
 import { noticeLine } from '../src/shared/recap-words.ts';
+import { composes } from './helpers/composes.ts';
 import { engine, T0 } from './helpers/expedition.ts';
 import { sage } from '../../../tools/verify/web/sage.ts';
 
@@ -202,6 +203,8 @@ function play(start: State, plan: Step[], from = T0) {
     sound(state, t);
   }
   drawn(state, t);
+  // The page, a second at a time, and the server, in one stride, play on from here alike (session 330).
+  composes(engine, state, Math.max(t, state.clock));
   // Every event said as the tray and the recap say it (session 325).
   for (const e of events) said(`event ${e.type}`, noticeLine(e));
 }
@@ -244,7 +247,7 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(newState(seed, T0), plan)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  }, 60_000);
+  }, 180_000);
 
   it('leave a veteran’s save sound in a season, its realm’s work standing, and a refusal changes nothing', () => {
     // Session 225: in a season, so the realm's work takes gifts, the Deep holds its season's omen and the realm's
@@ -269,7 +272,7 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(inSeason(seed), plan, IN)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  }, 60_000);
+  }, 180_000);
 
   it('leave a two-year player’s save sound, and a refusal changes nothing', () => {
     // Session 325: verify's sage (Kindlings, the Deep's relics, heirlooms and tempered gear, a legend under way),
@@ -279,7 +282,7 @@ describe('the routes and commands, in any order', () => {
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(start(seed), plan)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  }, 60_000);
+  }, 180_000);
 
   it('leave the oldest saves sound, and draw every view from them', () => {
     // Session 325: the kept samples of every save version (sessions 2 and 6, Woodcutting the only skill then),
@@ -297,12 +300,12 @@ describe('the routes and commands, in any order', () => {
         { numRuns: Number(process.env.RUNS ?? 60) / 2 },
       );
     }
-  }, 60_000);
+  }, 180_000);
 
   it('leave a veteran’s save sound, and a refusal changes nothing', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 1e6 }), steps, (seed, plan) => play(veteran(seed), plan)),
       { numRuns: Number(process.env.RUNS ?? 60) },
     );
-  }, 60_000);
+  }, 180_000);
 });

@@ -10,3 +10,8 @@ ignoredBuiltDependencies:
 # One zod everywhere (session 238): a lint plugin carried its own older copy, one with a known flaw.
 overrides:
   zod: 4.6.7
+  # Past its command-injection advisories (session 330); eslint asks only ^7.0.6.
+  cross-spawn: 7.1.2
+  # typescript-eslint from 8.73 takes this minimatch itself, but its lint of this workspace runs out of memory
+  # (2 GB, session 330); 8.71.1 with the patched minimatch under it lints as before.
+  "@typescript-eslint/typescript-estree>minimatch": 11.0.10
