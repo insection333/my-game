@@ -7,9 +7,10 @@ import { actionRegistry, FEATURES, type Feature, type Json } from '@idle-clash/f
 import { cameLate } from '../latest.ts';
 import { outbox } from './outbox.ts';
 import { toldOf } from './told.ts';
-import { keptNotices } from './notices-kept.ts';
+import { keptNotices, rereadNotices } from './notices-kept.ts';
 import {
   createEngine,
+  RECAP_AFTER_MS,
   seeded,
   type ActionRef,
   type AwaySummary,
@@ -72,11 +73,26 @@ function publish(next: GameView) {
   else stopClock();
 }
 
+/** When the page was last in front of the player: a tick while it is shown, or the moment it was hidden. */
+let shownAt = Date.now();
+/** Back after a recap's time out of sight: the next read's recap is told (session 330). */
+let returning = false;
+/** Notes the page shown now; out of sight a recap's time before it (hidden, or the machine asleep), the player
+ *  is back, and the game is read again for what happened meanwhile. */
+function shown(): boolean {
+  const back = Date.now() - shownAt >= RECAP_AFTER_MS;
+  if (back) returning = true;
+  shownAt = Date.now();
+  return back;
+}
+
 function tick() {
   if (document.hidden || !view) return;
+  if (shown()) void resync();
   const now = clock();
   const out = engine.advance(view.state, now, seeded(view.state.seed));
-  announceGains(view.state, out.state);
+  // Back after a while, the recap tells what came; the feed is for work seen landing.
+  if (!returning) announceGains(view.state, out.state);
   publish({ ...view, state: out.state, now, events: [...view.events, ...out.events].slice(-50) });
 }
 
@@ -100,13 +116,26 @@ export function stop() {
   stopClock();
 }
 
+/** The server's notices read again (session 330): they were read once as the page loaded, so what came while its
+ *  channel was down (a siege, a cheer, a climb, while a phone slept or a deploy restarted the server) never
+ *  reached the bell, nor the recap's lines for them, until the page was loaded again. */
+async function renotice() {
+  const n = await api.notices().catch(() => null);
+  if (view && Array.isArray(n?.notices)) publish({ ...view, notices: rereadNotices(n.notices, view.notices) });
+}
+
 async function resync() {
   if (sessionStore.get().phase !== 'playing') return;
+  if (returning) void renotice();
   try {
     const g = await api.game();
     adopt(g.state, g.now);
     setBanner(g.banner ?? null);
     setConnected(true);
+    // Back to a tab left open (session 330): the recap came only with a page loaded afresh, so the usual way
+    // back to an idle game on a desktop told nothing of the night. Not for a glance at another tab.
+    if (returning && view && g.away) publish({ ...view, away: g.away });
+    returning = false;
   } catch (err) {
     if (!handled(err) && err instanceof ApiError && err.code === 'offline') setConnected(false);
   }
@@ -130,6 +159,9 @@ export async function start(flags: Record<string, boolean>): Promise<void> {
   engine = createEngine(actionRegistry(features, () => true));
   inFlight = 0;
   takenAt = 0;
+  // A game begun afresh is a player here: a return left untold by a session ended under it is forgotten.
+  returning = false;
+  shownAt = Date.now();
   const [g, n] = await Promise.all([api.game(), api.notices().catch(() => ({ notices: [] }))]);
   view = null;
   adopt(g.state, g.now);
@@ -156,6 +188,7 @@ export async function start(flags: Record<string, boolean>): Promise<void> {
     signedOut: (why) => signedOut(why ?? bounceOf('notSignedIn', sessionStore.get().phase)),
     reopened: () => {
       void resync();
+      void renotice();
       void refreshMail();
       void askName();
     },
@@ -165,7 +198,11 @@ export async function start(flags: Record<string, boolean>): Promise<void> {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void resync();
+    if (document.hidden) shownAt = Date.now();
+    else {
+      shown();
+      void resync();
+    }
   });
 }
 
@@ -195,6 +232,8 @@ export const game = {
   /** Shows the command's effect at once and sends it; the server's answer then replaces the guess. */
   command: (cmd: Command): CommandResult => {
     if (!view) return { ok: false, reason: { code: 'unavailable' } };
+    // A press is the player here (a page shown with nothing moving keeps no clock to say so).
+    shownAt = Date.now();
     const now = clock();
     const out = engine.command(view.state, now, cmd, seeded(view.state.seed));
     publish({ ...view, state: out.state, now, events: [...view.events, ...out.events].slice(-50) });
@@ -237,7 +276,7 @@ export const game = {
     // twenty, Use spent two Rare finds); the page's own refreshes are never pressed.
     const key = JSON.stringify([feature, route, input]);
     if (!def.passive && lastPress.key === key && Date.now() - lastPress.at < DOUBLE_TAP_MS) return null;
-    if (!def.passive) lastPress = { key, at: Date.now() };
+    if (!def.passive) lastPress = { key, at: (shownAt = Date.now()) };
     // As the server runs it: a route the page sends by itself does not light the fire (session 147).
     const arrived = def.passive
       ? engine.advance(view.state, Math.max(now, view.state.clock), seeded(view.state.seed))

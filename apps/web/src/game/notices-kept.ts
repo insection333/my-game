@@ -9,3 +9,10 @@ export const NOTICES_KEPT = 100;
 
 export const keptNotices = (events: readonly GameEvent[], prior: readonly GameEvent[]): GameEvent[] =>
   [...events.filter(recap.isNotice).reverse(), ...prior].slice(0, NOTICES_KEPT);
+
+/** The server's notices read again (session 330), with what the channel told since that read was made: a notice
+ *  newer than any the read holds is kept before them. */
+export function rereadNotices(read: readonly GameEvent[], held: readonly GameEvent[]): GameEvent[] {
+  const newest = read[0]?.at ?? 0;
+  return [...held.filter((e) => e.at > newest), ...read].slice(0, NOTICES_KEPT);
+}

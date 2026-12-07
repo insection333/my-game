@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@fastify/cookie": "11.1.2",
-    "@fastify/websocket": "11.3.3",
+    "@fastify/websocket": "11.3.8",
     "@idle-clash/content": "workspace:*",
     "@idle-clash/contracts": "workspace:*",
     "@idle-clash/features": "workspace:*",
@@ -22,7 +22,7 @@
     "@types/ws": "8.18.2",
     "drizzle-kit": "0.31.11",
     "fast-check": "4.10.2",
-    "ws": "8.22.0"
+    "ws": "8.23.1"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
