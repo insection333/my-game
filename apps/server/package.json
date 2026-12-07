@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@fastify/cookie": "11.1.2",
-    "@fastify/websocket": "11.3.3",
+    "@fastify/websocket": "11.3.8",
     "@idle-clash/content": "workspace:*",
     "@idle-clash/contracts": "workspace:*",
     "@idle-clash/features": "workspace:*",

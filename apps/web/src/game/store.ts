@@ -159,6 +159,9 @@ export async function start(flags: Record<string, boolean>): Promise<void> {
   engine = createEngine(actionRegistry(features, () => true));
   inFlight = 0;
   takenAt = 0;
+  // A game begun afresh is a player here: a return left untold by a session ended under it is forgotten.
+  returning = false;
+  shownAt = Date.now();
   const [g, n] = await Promise.all([api.game(), api.notices().catch(() => ({ notices: [] }))]);
   view = null;
   adopt(g.state, g.now);

@@ -164,6 +164,8 @@ export const account = {
     // Whether the page offers the admin page, or is the console's own account, is the server's to say.
     const me = await api.me().catch(() => null);
     if (me?.staff) return enterConsole(player, me.mustChangePassword === true);
+    // The features as they stand now, not as they stood when the welcome page opened (session 330).
+    if (me) setSession({ flags: me.flags });
     await enter(player);
     if (me) setSession({ admin: me.admin });
   },

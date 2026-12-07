@@ -18,8 +18,12 @@ const show = (hidden: boolean) => {
 let away: unknown = null;
 /** The notices the server keeps for the player. */
 let notices: unknown[] = [];
+/** A session ended under the page: the game's read is refused as not signed in. */
+let ended = false;
 /** What a command is answered with: the save as the page shows it. */
 let answered: () => unknown = () => S0;
+/** The save's lanes: a pine being cut, once the player has signed in again. */
+let working: () => object = () => ({});
 const settle = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
   await new Promise((r) => setTimeout(r, 0));
@@ -43,8 +47,10 @@ beforeAll(() => {
   vi.stubGlobal('fetch', (path: string) => {
     if (path === '/api/me')
       return Promise.resolve(json({ player: { id: 'p1', name: 'Rowan' }, flags: {}, email: { enabled: false } }));
+    if (path === '/api/game' && ended)
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: 'notSignedIn' } }), { status: 401 }));
     if (path === '/api/game')
-      return Promise.resolve(json({ state: { ...S0, clock: Date.now() }, now: Date.now(), away }));
+      return Promise.resolve(json({ state: { ...S0, ...working(), clock: Date.now() }, now: Date.now(), away }));
     if (path === '/api/notices') return Promise.resolve(json({ notices }));
     if (path === '/api/game/command')
       return Promise.resolve(
@@ -111,5 +117,37 @@ describe('a tab left open', () => {
     vi.advanceTimersByTime(1_000);
     await settle();
     expect(game.get().away).toEqual(night);
+  });
+
+  it('says work as it lands again, signed in anew after a session ended on the way back', async () => {
+    const { game, start } = await import('../src/game/store.ts');
+    const { onGains } = await import('../src/game/gains.ts');
+    game.collect();
+    // Back after an hour to a session ended elsewhere (a password changed): the read that would tell the recap
+    // is refused, and the return was left waiting to be told, the feed of gains held back for it.
+    ended = true;
+    show(true);
+    vi.setSystemTime(Date.now() + 3_600_000);
+    show(false);
+    await settle();
+    // Signed in again on the same page: a pine is cut, and its log is said as it lands.
+    ended = false;
+    away = null;
+    const at = Date.now();
+    const pine = { feature: 'woodcutting', id: 'pine-tree' };
+    working = () => ({
+      lastSeen: at,
+      lanes: {
+        ...S0.lanes,
+        gathering: { ...S0.lanes.gathering, current: { action: pine, startedAt: at, endsAt: at + 3_000 } },
+      },
+    });
+    await start({ woodcutting: true });
+    const said: unknown[] = [];
+    const off = onGains((g) => said.push(...g));
+    vi.setSystemTime(at + 4_000);
+    vi.advanceTimersByTime(1_000);
+    off();
+    expect(said).toContainEqual({ kind: 'item', item: 'pine-logs', count: 1 });
   });
 });

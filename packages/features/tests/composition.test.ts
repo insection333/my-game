@@ -5,7 +5,16 @@
 // stride and in pieces (a second at a time for a while, then strides of any length, past the day's rest), must
 // leave the same save and say the same events. A rule that read the stride's end, or the clock rather than the
 // moment its work ended, would show a page one thing and write the save another.
-import { createEngine, HOUR, LANE_IDS, laneKind, newState, seeded, type GameEvent, type State } from '@idle-clash/kernel';
+import {
+  createEngine,
+  HOUR,
+  LANE_IDS,
+  laneKind,
+  newState,
+  seeded,
+  type GameEvent,
+  type State,
+} from '@idle-clash/kernel';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { actionRegistry, FEATURES } from '../src/index.ts';

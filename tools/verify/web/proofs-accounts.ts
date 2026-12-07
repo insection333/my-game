@@ -126,7 +126,9 @@ async function adminResetsPassword(served: Served, problems: string[]) {
     await back.getByLabel('Current password').fill(password);
     await back.getByLabel('New password').fill('my own long secret');
     await back.getByRole('button', { name: 'Change password' }).click();
-    await back.getByText('Password changed.').waitFor({ timeout: 10_000 });
+    // The line itself, not the region it is said aloud through, which holds its words a moment later (a wait that
+    // met both failed as two: session 330).
+    await back.locator('[data-said]').getByText('Password changed.').waitFor({ timeout: 10_000 });
   } catch (err) {
     problems.push(`Admin: failed where ${step2} (${say(err)})`);
   } finally {
